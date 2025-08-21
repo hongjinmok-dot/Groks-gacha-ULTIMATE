@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jin Mok - All About Me</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-color: green;
+            scroll-behavior: smooth; /* Smooth scrolling for anchor links */
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background-color: #FFD700;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        .header img {
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            margin-right: 10px; /* Adds space between the image and the text */
+        }
+
+        .nav {
+            display: flex;
+        }
+
+        .nav button {
+            background-color: #FF8C00;
+            border: 2px solid #FF8C00;
+            padding: 10px 20px;
+            margin-left: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .nav button:hover {
+            background-color: transparent;
+            color: #FF8C00;
+        }
+
+        .nav button:disabled {
+            background-color: gray;
+            border-color: gray;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background-color: yellow;
+            padding: 10px;
+            font-size: 18px;
+        }
+
+        .stats div {
+            display: flex;
+            align-items: center;
+        }
+
+        .stats i {
+            font-size: 24px;
+            margin-right: 10px;
+        }
+
+        .main-content {
+            background-color: #FFD700;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .main-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+        }
+
+        .main-content h2 {
+            color: white;
+            font-size: 36px;
+            margin-top: 20px;
+        }
+
+        .like-dislike-buttons button {
+            padding: 10px;
+            margin: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #FF8C00;
+            color: white;
+            border: 2px solid #FF8C00;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .like-dislike-buttons button:hover {
+            background-color: transparent;
+            color: #FF8C00;
+        }
+
+        .like-dislike-buttons button:disabled {
+            background-color: gray;
+            border-color: gray;
+            cursor: not-allowed;
+        }
+
+        .section {
+            padding: 60px;
+            background-color: white;
+            margin: 20px 0;
+            border-radius: 15px;
+        }
+
+        /* Contact Form Styles */
+        .contact-form {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: left;
+        }
+
+        .contact-form label {
+            font-weight: bold;
+            margin-top: 10px;
+            display: block;
+        }
+
+        .contact-form input, .contact-form textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .contact-form button {
+            background-color: #FF8C00;
+            color: white;
+            border: 2px solid #FF8C00;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .contact-form button:hover {
+            background-color: transparent;
+            color: #FF8C00;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header Section -->
+        <div class="header">
+            <div class="header-content">
+                <img src="path-to-profile-image.jpg" alt="Profile Image">
+                <h1>JIN MOK</h1>
+            </div>
+
+            <!-- Navigation -->
+            <div class="nav">
+                <button onclick="document.getElementById('resume').scrollIntoView()">RESUME</button>
+                <button onclick="document.getElementById('about').scrollIntoView()">ABOUT ME</button>
+                <button onclick="document.getElementById('contact').scrollIntoView()">CONTACT !</button>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="stats">
+            <div>
+                <i class="fa fa-eye"></i>
+                VIEWED: <span id="viewCount">0</span>
+            </div>
+            <div>
+                <i class="fa fa-thumbs-up"></i>
+                LIKED: <span id="likeCount">0</span>
+            </div>
+            <div>
+                <i class="fa fa-thumbs-down"></i>
+                DISLIKED: <span id="dislikeCount">0</span>
+            </div>
+        </div>
+
+        <!-- Buttons for Likes and Dislikes -->
+        <div class="like-dislike-buttons">
+            <button id="likeBtn">Like</button>
+            <button id="dislikeBtn">Dislike</button>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <img src="path-to-main-image.jpg" alt="Main Image">
+            <h2>ALL ABOUT ME!</h2>
+        </div>
+
+        <!-- Resume Section -->
+        <div id="resume" class="section">
+            <h2>My Resume</h2>
+            <p>Details about your resume here...</p>
+        </div>
+
+        <!-- About Me Section -->
+        <div id="about" class="section">
+            <h2>About Me</h2>
+            <p>Information about yourself...</p>
+        </div>
+
+        <!-- Contact Section -->
+        <div id="contact" class="section">
+            <h2>Contact Me</h2>
+            <form class="contact-form" action="mailto:hong.jinmok@svpsmart.sch.id" method="post" enctype="text/plain">
+                <label for="email">Your Email:</label>
+                <input type="email" id="email" name="email" required>
+
+                <label for="subject">Subject:</label>
+                <input type="text" id="subject" name="subject" required>
+
+                <label for="message">Message:</label>
+                <textarea id="message" name="message" rows="5" required></textarea>
+
+                <button type="submit">Send Email</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Include Font Awesome icons for the eye, thumbs-up, and thumbs-down -->
+    <script src="https://kit.fontawesome.com/a076d05399.js"></script>
+
+    <script>
+        // Function to format numbers with commas
+        function formatNumberWithCommas(number) {
+            return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        // Initialize counts from localStorage or set default
+        let viewCount = parseInt(localStorage.getItem('viewCount')) || 0;
+        let likeCount = parseInt(localStorage.getItem('likeCount')) || 0;
+        let dislikeCount = parseInt(localStorage.getItem('dislikeCount')) || 0;
+
+        // Display initial counts
+        document.getElementById('viewCount').innerText = formatNumberWithCommas(viewCount);
+        document.getElementById('likeCount').innerText = formatNumberWithCommas(likeCount);
+        document.getElementById('dislikeCount').innerText = formatNumberWithCommas(dislikeCount);
+
+        // Increment view count on page load
+        viewCount++;
+        localStorage.setItem('viewCount', viewCount);
+        document.getElementById('viewCount').innerText = formatNumberWithCommas(viewCount);
+
+        // Check if the user has already liked or disliked
+        let hasLiked = localStorage.getItem('hasLiked') === 'true';
+        let hasDisliked = localStorage.getItem('hasDisliked') === 'true';
+
+        // Disable buttons if already liked/disliked
+        if (hasLiked) {
+            document.getElementById('likeBtn').disabled = true;
+        }
+
+        if (hasDisliked) {
+            document.getElementById('dislikeBtn').disabled = true;
+        }
+
+        // Like button logic
+        document.getElementById('likeBtn').addEventListener('click', function () {
+            if (!hasLiked && !hasDisliked) {
+                likeCount++;
+                localStorage.setItem('likeCount', likeCount);
+                document.getElementById('likeCount').innerText = formatNumberWithCommas(likeCount);
+                localStorage.setItem('hasLiked', 'true');
+                document.getElementById('likeBtn').disabled = true;
+                document.getElementById('likeBtn').style.backgroundColor = 'gray';
+            }
+        });
+
+        // Dislike button logic
+        document.getElementById('dislikeBtn').addEventListener('click', function () {
+            if (!hasLiked && !hasDisliked) {
+                dislikeCount++;
+                localStorage.setItem('dislikeCount', dislikeCount);
+                document.getElementById('dislikeCount').innerText = formatNumberWithCommas(dislikeCount);
+                localStorage.setItem('hasDisliked', 'true');
+                document.getElementById('dislikeBtn').disabled = true;
+                document.getElementById('dislikeBtn').style.backgroundColor = 'gray';
+            }
+        });
+    </script>
+
+</body>
+</html>

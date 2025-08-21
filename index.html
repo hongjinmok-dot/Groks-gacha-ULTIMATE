@@ -1,0 +1,5847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ultimate+ Gacha — Deluxe Edition</title>
+
+<!-- =Hourly Rewards Button -->
+<button id="hourlyRewardsBtn" class="primary">⏳ Hourly Rewards</button>
+
+<!-- Hourly Rewards Popup -->
+<div id="hourlyRewardsPopup">
+  <div class="hr-card">
+    <button id="hrCloseBtn" class="hr-close">✖</button>
+    <h3>Hourly Login Rewards</h3>
+    <p id="hrStreakNote"></p>
+    <div id="hrCalendar"></div>
+    <button id="hrClaimBtn">Claim Reward</button>
+    <div id="hrMessage"></div>
+  </div>
+</div>
+
+<!-- Store Button -->
+<button id="storeBtn" class="primary">🏪 Store</button>
+
+<!-- Store Popup -->
+<div id="storePopup">
+  <div class="store-card">
+    <button id="storeCloseBtn" class="store-close">✖</button>
+    <h3>Groks's BOOST Shop</h3>
+    <div id="storeItems">
+      <!-- Items will be generated here by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- Accounts Dropdown -->
+<div id="accounts-panel">
+  <button id="toggle-accounts-btn" class="primary">👤 Accounts ▼</button>
+  <div id="accounts-content">
+    <ul id="accounts-list"></ul>
+  </div>
+</div>
+
+<!-- Active Effects Bar -->
+<div id="activeEffectsBar"></div>
+
+<style>
+:root {
+  --bg1:#0c0d11; --bg2:#191b24;
+  --muted:#b7c0d1;
+  --accent:#ffd56b; --accent2:#ff9a5a;
+  --warn:#ffb020; --err:#ff5a7a;
+  --border-glow:0 0 8px rgba(255,255,255,.1),0 0 20px rgba(255,215,107,.2);
+}
+
+.battle-turn {
+  margin: 10px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(30,30,30,0.6);
+  box-shadow: inset 0 0 6px rgba(0,0,0,0.5);
+}
+.turn-header {
+  font-weight: bold;
+  font-size: 14px;
+  color: #ffda79;
+  margin-bottom: 6px;
+  text-align: center;
+}
+.battle-entry {
+  font-size: 14px;
+  padding: 3px 0;
+}
+.battle-entry.player-log {
+  color: #7cff4e;
+}
+.battle-entry.enemy-log {
+  color: #ff6b6b;
+}
+
+/* Works for everything with overflow:auto or scroll */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ffcc70, #ff9966);
+  border-radius: 10px;
+  border: 2px solid #1a1c2b; /* Matches your panels */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ffe08c, #ff7f50);
+}
+
+.block-anim {
+  animation: blockFlash 0.5s ease;
+}
+@keyframes blockFlash {
+  0%   { filter: brightness(1); transform: scale(1); }
+  30%  { filter: brightness(1.6); transform: scale(1.05); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+/* tutorial*/
+
+.highlighted-tutorial {
+  outline: 3px solid yellow;
+  box-shadow: 0 0 12px yellow;
+  border-radius: 8px;
+}
+
+/* BG AND BANNERS*/
+
+.battle-panel {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg,#1a1c2b,#0f1018);
+  box-shadow: 0 0 20px rgba(255,215,107,0.2);
+}
+
+.battle-banner img {
+  width: 100%;
+  height: 100px;       /* 🔹 Increase banner height */
+  object-fit: cover;   /* 🔹 Stretch while keeping proportions */
+  display: block;
+  pointer-events: none; /* 🔹 Make sure it’s not clickable */
+  user-select: none;   /* 🔹 Prevent highlight/drag */
+  border-bottom: 2px solid rgba(255,215,107,0.4);
+}
+
+.battle-content {
+  padding: 16px;
+}
+
+.gacha-panel {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.gacha-bg {
+  position: absolute;
+  inset: 0;
+  background: url("https://i.ibb.co.com/1J9KhcMz/Groks-gacha.jpg") center/cover no-repeat;
+  filter: brightness(0.7);   /* 🔹 Darken a bit so text stands out */
+  pointer-events: none;      /* 🔹 Not clickable */
+  z-index: 0;
+}
+
+.gacha-content {
+  position: relative;
+  z-index: 1;  /* 🔹 Content sits above background */
+  padding: 16px;
+}
+
+/* =========================
+   HP BAR STYLE
+   ========================= */
+.hp-bar-wrap {
+  width: 100%;
+  background: #3a3a3a;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 16px;
+  margin-top: 6px;
+}
+.hp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #8bc34a);
+  width: 100%;
+  transition: width 0.3s ease;
+}
+.hp-bar-text {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 2px;
+  color: #fff;
+}
+
+/* Panel wrapper bigger and cleaner */
+#accounts-panel {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 12px;
+  font-size: 15px;
+  font-family: "Segoe UI", Roboto, sans-serif;
+  color: #f5f5f5;
+}
+
+//event stuff til september 7th
+/* ===== Event Banner Carousel ===== */
+#eventBanner {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  margin: 20px auto;
+  overflow: hidden;
+  background: linear-gradient(90deg, #2a003d, #4d0073);
+  border-bottom: 3px solid gold;
+  box-shadow: 0 0 12px rgba(0,0,0,0.6);
+  border-radius: 10px;
+}
+
+.banner-track {
+  display: flex;
+  transition: transform 0.6s ease;
+  width: 100%;          /* container width only */
+  max-width: 100%;      /* 🚫 prevent oversizing */
+}
+.banner-slide {
+  flex: 0 0 100%;       /* always one full width */
+}
+
+.banner-track {
+  display: flex;
+  transition: transform 0.6s ease;
+  width: 100%;              /* auto-adjust, not oversized */
+}
+
+.banner-slide {
+  flex: 0 0 100%;           /* 🔹 each slide = container width */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.banner-slide img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  display: block;
+}
+
+.banner-arrow {
+  position: center;   /* stays in place when scrolling */
+  top: 250px;        /* adjust to align with banner */
+  font-size: 40px;
+  color: white;
+  text-shadow: 0 0 6px black;
+  background: none;
+  border: none;
+  cursor: pointer;
+  user-select: none;
+  z-index: 9999;
+}
+.banner-arrow.left { left: 15px; }
+.banner-arrow.right { right: 15px; }
+
+/* disable hover effects */
+.banner-arrow:hover {
+  color: white;
+  text-shadow: 0 0 6px black;
+}
+
+/* ===== Event Button ===== */
+.eventBtn {
+  width: 550px;
+  height: 140px;
+  font-size: 22px;
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 0 6px black;
+  border: 4px solid gold;
+  border-radius: 16px;
+  cursor: pointer;
+  background: url("https://i.ibb.co.com/9kwszT7k/image.png") center/cover no-repeat;
+  box-shadow: 0 0 16px rgba(0,0,0,0.85);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Hover effect */
+.eventBtn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 25px rgba(255, 0, 128, 0.9);
+}
+
+/* Toggle button more prominent */
+#toggle-accounts-btn {
+  padding: 18px 36px;
+  background: linear-gradient(135deg, #2e2e2e, #1a1a1a);
+  border: none;
+  border-radius: 28px;
+  color: #ffd56b;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+#toggle-accounts-btn:hover {
+  background: linear-gradient(135deg, #3c3c3c, #252525);
+  transform: translateY(-3px);
+}
+
+/* Dropdown menu */
+#accounts-content {
+  display: none;
+  position: absolute;
+  margin-top: 8px;
+  background: #1c1c1c;
+  border: 1px solid #444;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+  max-height: 260px;
+  overflow-y: auto;
+  min-width: 200px;
+  z-index: 9999;
+  font-size: 14px;
+}
+
+/* Account list styling */
+#accounts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#accounts-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 4px;
+  border-bottom: 1px solid #333;
+}
+
+#accounts-list li:last-child {
+  border-bottom: none;
+}
+
+#accounts-list .username {
+  font-weight: 600;
+  color: #ffd56b;
+}
+
+/* Buttons inside dropdown */
+.account-actions button {
+  margin-left: 6px;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.delete-btn {
+  background: #b33;
+  color: #fff;
+  border: none;
+}
+
+.delete-btn:hover {
+  background: #d44;
+}
+
+/* POPUP BACKDROP */
+#indexPopup {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+/* CARD SPLIT INTO MAIN + SIDEBAR */
+.index-card {
+  position: relative;             /* for the close button */
+  display: flex;
+  gap: 16px;
+  background: #1e1e1e;
+  color: white;
+  padding: 20px 20px 20px 20px;
+  border-radius: 12px;
+  width: 90%;
+  max-height: 85%;
+  box-shadow: 0 0 20px rgba(0,0,0,0.7);
+}
+
+/* Message banner inside rewards panel */
+#indexMessage {
+  text-align: center;
+  margin: 6px 0;
+  font-weight: bold;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.index-msg.success { background:#2e7d32; color:#fff; }
+.index-msg.warning { background:#b71c1c; color:#fff; }
+.index-msg.info    { background:#1565c0; color:#fff; }
+
+/* Grouped rewards by rarity */
+.reward-group {
+  border: 1px solid #444;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.reward-group h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Close button */
+#indexCloseBtn {
+  position: absolute;
+  top: 12px; right: 12px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  width: 50px; height: 50px
+  cursor: pointer;
+}
+#indexCloseBtn:hover { background:#555; }
+
+.index-main { flex: 3; overflow-y: auto; padding-right: 8px; }
+
+#refreshIndexBtn {
+  background: #4caf50; /* green */
+  color: white;
+  font-size: 15px;
+}
+#refreshIndexBtn:hover {
+  background: #66bb6a;
+}
+
+.index-rewards-panel {
+  flex: 1;
+  background: #2a2a2a;
+  border-radius: 10px;
+  padding: 12px;
+  overflow-y: auto;
+  max-height: 100%;
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.5);
+}
+.index-rewards-panel h3 { margin: 0 0 6px; font-size: 18px; text-align: center; }
+
+/* Rarity sections */
+.index-rarity { margin-bottom: 15px; }
+.index-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+.index-unit {
+  display: inline-block;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  min-width: 90px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+}
+.index-unit.locked { opacity: 0.3; filter: brightness(0.4); }
+
+/* Reward buttons */
+.reward-claim {
+  display: block;
+  margin: 6px auto;
+  width: 100%;
+  padding: 8px 10px;
+  background: gold;
+  color: black;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.reward-claim:disabled { background: #555; cursor: not-allowed; }
+
+/* INDEX BUTTON WITH DANTE IMAGE (fixed URL + big) */
+#indexBtn { width: 260px; height: 500px; font-size: 22px; font-weight: bold; color: white; text-shadow: 0 0 6px black; border: none; border-radius: 16px; cursor: pointer; background: url("https://i.ibb.co.com/G37nQ0qR/dante.jpg") center/cover no-repeat; box-shadow: 0 0 16px rgba(0,0,0,0.85); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+#indexBtn:hover { transform: scale(1.08); box-shadow: 0 0 28px gold; }
+
+/* Base */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: url("https://i.ibb.co.com/bgb8th24/image.png") center center fixed;
+  background-size: cover;       /* make it stretch to fit screen */
+  background-repeat: no-repeat; /* no tiling */
+  background-attachment: fixed; /* stays fixed when scrolling */
+  font-family: "Segoe UI", Roboto, sans-serif;
+  color: white;                 /* text visible over dark bg */
+}
+
+h1 { font-size:2rem; font-weight:900; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.5);}
+.sub { color: var(--muted); font-size: 0.9rem; }
+.wrap { max-width: 1200px; margin: auto; padding: 20px; }
+
+#storePopup {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.9);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+
+#storeBtn {
+  font-size: 24px;
+  padding: 16px 34px;
+  border-radius: 14px;
+  min-width: 180px;
+  background: linear-gradient(90deg, #ffda79, #ff9a5a);
+  color: black;
+  font-weight: bold;
+  box-shadow: 0 0 12px rgba(255,215,0,0.6);
+  transition: transform 0.2s;
+}
+
+#storeBtn:hover {
+  transform: scale(1.07);
+}
+
+#storePopup .store-card {
+  position: relative;
+  padding: 20px;
+  border-radius: 12px;
+  color: white;
+  background: url('https://i.ibb.co.com/cK4z4vbh/Shop.jpg') no-repeat center center;
+  background-size: cover;
+  box-shadow: 0 0 20px rgba(255,215,0,0.5);
+  min-width: 300px;
+  max-width: 500px;
+}
+
+.store-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.store-item {
+  background: #2b2b3a;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.store-item h4 {
+  margin: 0 0 6px;
+}
+
+.store-item button {
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ffd56b, #ff9a5a);
+  color: black;
+  cursor: pointer;
+}
+
+/* Active Effects Bar */
+#activeEffectsBar {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(30, 30, 46, 0.9);
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: white;
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  z-index: 99999;
+}
+
+/* Hourly */
+#hourlyRewardsPopup {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 99999;
+}
+
+.hr-card {
+  background: #1e1e2e;
+  padding: 16px;
+  border-radius: 12px;
+  color: white;
+  width: 480px;
+  max-width: 95%;
+  text-align: center;
+  position: relative;
+}
+
+.hr-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+#hrCalendar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.hr-hour {
+  padding: 8px;
+  background: #2b2b3a;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.hr-current {
+  background: #ffd56b;
+  color: black;
+  font-weight: bold;
+  box-shadow: 0 0 15px rgba(255, 213, 107, 0.8);
+}
+
+#hourlyRewardsBtn {
+  padding: 16px 32px;             /* bigger clickable area */
+  font-size: 22px;                /* larger text */
+  font-weight: bold;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ffd56b, #ff9a5a);
+  color: black;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(255, 213, 107, 0.7); /* glowing effect */
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#hourlyRewardsBtn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 28px rgba(255, 213, 107, 1);
+}
+
+#hrClaimBtn {
+  margin-top: 12px;
+  padding: 10px 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ffd56b, #ff9a5a);
+  color: black;
+  cursor: pointer;
+}
+
+#hrMessage {
+  margin-top: 10px;
+  font-weight: bold;
+  color: #ffd56b;
+}
+
+@keyframes popFade {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+.hr-float {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+  animation: popFade 1s ease forwards;
+  font-size: 22px;
+  font-weight: bold;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+}
+
+/* Panels */
+.panel {
+  background: rgba(20,24,35,0.75);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:14px;
+  padding:14px;
+  box-shadow: var(--border-glow);
+  backdrop-filter: blur(6px);
+}
+
+/* Limit the height of Gacha Results and make it scrollable */
+#results {
+  max-height: 700px; /* adjust as you like */
+  overflow-y: auto;
+  padding-right: 4px; /* little breathing room so scrollbar doesn't hide content */
+}
+
+/* Rows */
+.row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+.row.space { justify-content: space-between; }
+
+/* Buttons */
+button {
+  cursor:pointer;
+  border:none;
+  border-radius:12px;
+  padding:10px 14px;
+  font-weight:800;
+  font-size:0.9rem;
+  background: linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.1));
+  color:#fff;
+  position:relative;
+  overflow:hidden;
+  transition: all 0.15s ease;
+}
+button:before {
+  content:'';
+  position:absolute;
+  top:0;left:-75%;
+  width:50%;height:100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: skewX(-20deg);
+}
+button:hover:before { left:130%; transition: left 0.6s ease; }
+button:hover { transform:translateY(-1px) scale(1.03); }
+
+.primary {
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  color:#111;
+  box-shadow:0 4px 14px rgba(255,215,107,0.4);
+}
+.danger {
+  background:linear-gradient(90deg,#ff5a7a,#ffb56b);
+  color:#111;
+  box-shadow:0 4px 14px rgba(255,90,122,0.4);
+}
+button:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+#sellAll-confirm-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+#sellAll-confirm-modal.hidden {
+  display: none;
+}
+
+.confirm-box {
+  background: #232838;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  color: #fff;
+  width: 320px;
+  box-shadow: 0 0 12px rgba(0,0,0,0.6);
+}
+
+.confirm-box button {
+  margin: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.confirm-yes {
+  background: #ff5a7a;
+  color: #fff;
+}
+
+.confirm-no {
+  background: #3d3a3a;
+  color: #fff;
+}
+
+/* Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(30,30,40,0.9);
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 8px 14px;
+  margin-right: 10px;
+  border-radius: 12px;
+  font-size: 15px;          /* bigger text */
+  font-weight: bold;
+  color: #f0f0f0;
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+
+/* Special styling for gold + gems values */
+#gold, #gems {
+  font-size: 15px;
+  font-weight: 900;
+  padding-left: 4px;
+}
+
+/* Gold glow */
+#gold {
+  color: #ffd56b;
+  text-shadow: 0 0 8px rgba(255,213,107,0.8);
+}
+
+/* Gems glow */
+#gems {
+  color: #77ddff;
+  text-shadow: 0 0 8px rgba(119,221,255,0.8);
+}
+
+/* Units / pity counts */
+#unitCount, #totalPulls, #pityCount {
+  color: #b6ffb6;
+  font-weight: bold;
+  text-shadow: 0 0 6px rgba(182,255,182,0.6);
+}
+
+
+/* Results grid */
+.grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fill,minmax(120px,1fr));
+  gap:10px;
+}
+.card {
+  background:linear-gradient(180deg,#1a2030,#121620);
+  border-radius:14px;
+  padding:12px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,0.08);
+  animation: cardReveal 0.4s ease forwards;
+}
+.card .name { font-size:13px; color:#dfe7ff; margin-top:6px; font-weight:600; }
+.card .lvl { font-size:11px; color:var(--muted); }
+@keyframes cardReveal { from { opacity:0; transform:scale(0.8); } to { opacity:1; transform:scale(1); } }
+
+/* Rarity top-right badge for SSR+ */
+.card .tier {
+  position:absolute;
+  top:6px;
+  right:6px;
+  padding:2px 6px;
+  font-size:12px;
+  font-weight:700;
+  border-radius:10px;
+  text-align:center;
+  min-width:28px;
+  white-space:nowrap;
+  opacity:0;
+  transform:scale(0.9);
+  transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  color:#fff;
+  z-index:5;
+}
+.card.pulled .tier { opacity:1; transform:scale(1); }
+
+/* Rarity colors for badge */
+.card .tier.SSR { background: linear-gradient(90deg,#5a3a2e,#5a235a); box-shadow:0 0 8px #5a3a2e; color:#fff;}
+.card .tier.UR  { background: linear-gradient(90deg,#ffd56b,#9b87f5); box-shadow:0 0 10px #ffd56b; color:#111;}
+.card .tier.LEG { background: linear-gradient(90deg,#ffa800,#ff6b6b); box-shadow:0 0 10px #ffa800; color:#111;}
+.card .tier.MYTH{ background: linear-gradient(90deg,#ff4ecd,#7cf3ff); box-shadow:0 0 12px #ff4ecd; color:#111;}
+.card .tier.ANC { background: linear-gradient(90deg,#7cff4e,#ffd56b); box-shadow:0 0 13px #7cff4e; color:#111;}
+.card .tier.COS { background: linear-gradient(90deg,#00e5ff,#7a00ff); box-shadow:0 0 15px #00e5ff; color:#111;}
+.card .tier.SEC { background: linear-gradient(90deg,#6b0000,#0b0000); box-shadow:0 0 17px #ff0000; color:#fff;}
+.card .tier.GOD {background: linear-gradient(90deg,#fff1a6,#ffd56b,#ffb300); box-shadow: 0 0 24px rgba(255,213,107,0.9), 0 0 26px rgba(255,179,0,0.6); color:#111;}
+
+/* Rarity colors in cards for bottom badge */
+.C, .N, .R, .SR, .SSR, .UR, .LEG, .MYTH, .ANC, .COS, .SEC, .GOD {
+  display:inline-block;
+  padding:2px 4px;
+  font-size:15px;
+  font-weight:700;
+  border-radius:12px;
+  text-align:center;
+  min-width:2px;
+  white-space:nowrap;
+  color:#fff;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.C:hover,.N:hover,.R:hover,.SR:hover,.SSR:hover,.UR:hover,.LEG:hover,.MYTH:hover,.ANC:hover,.COS:hover,.SEC:hover,.GOD:hover {
+  transform: scale(1.05);
+  box-shadow:0 2px 8px rgba(0,0,0,0.35),0 0 8px currentColor;
+}
+.C   { background:#3d3a3a; box-shadow:0 0 8px #3d3a3a; }
+.N   { background:#2a3140; box-shadow:0 0 8px #2a3140; }
+.R   { background:#233e3a; box-shadow:0 0 8px #233e3a; }
+.SR  { background:linear-gradient(90deg,#342b55,#233a55); box-shadow:0 0 8px #342b55; }
+.SSR { background:linear-gradient(90deg,#5a3a2e,#5a235a); box-shadow:0 0 8px #5a3a2e; }
+.UR  { background:linear-gradient(90deg,#ffd56b,#9b87f5); color:#111; box-shadow:0 0 10px #ffd56b; }
+.LEG { background:linear-gradient(90deg,#ffa800,#ff6b6b); color:#111; box-shadow:0 0 10px #ffa800; }
+.MYTH{ background:linear-gradient(90deg,#ff4ecd,#7cf3ff); color:#111; box-shadow:0 0 12px #ff4ecd; }
+.ANC { background:linear-gradient(90deg,#7cff4e,#ffd56b); color:#111; box-shadow:0 0 12px #7cff4e; }
+.COS { background:linear-gradient(90deg,#00e5ff,#7a00ff); color:#111; box-shadow:0 0 12px #00e5ff; }
+.SEC { background:linear-gradient(90deg,#6b0000,#0b0000); color:#fff; box-shadow:0 0 14px #ff0000; }
+.GOD {background: linear-gradient(90deg,#fff1a6,#ffd56b,#ffb300); color:#111; box-shadow: 0 0 14px rgba(255,213,107,0.9), 0 0 22px rgba(255,179,0,0.55); }
+
+html, body {
+  overflow-x: hidden;
+}
+
+/* Inventory table rarity glow */
+.rarity-badge {
+  display:inline-block;
+  padding:4px 8px;
+  border-radius:12px;
+  font-weight:700;
+  font-size:13px;
+  text-align:center;
+  min-width:36px;
+  color:#fff;
+  transition: transform 0.15s ease, box-shadow 0.3s ease;
+  border:1px solid rgba(255,255,255,0.05);
+}
+.rarity-badge:hover {
+  transform:scale(1.1);
+  box-shadow:0 0 24px currentColor,0 0 32px currentColor;
+}
+/* Glow colors for table badges */
+.rarity-badge.C   { background:#3d3a3a; box-shadow:0 0 6px #3d3a3a; }
+.rarity-badge.N   { background:#2a3140; box-shadow:0 0 6px #2a3140; }
+.rarity-badge.R   { background:#233e3a; box-shadow:0 0 6px #233e3a; }
+.rarity-badge.SR  { background:linear-gradient(90deg,#342b55,#233a55); box-shadow:0 0 8px #342b55; }
+.rarity-badge.SSR { background:linear-gradient(90deg,#5a3a2e,#5a235a); box-shadow:0 0 10px #5a3a2e; }
+.rarity-badge.UR  { background:linear-gradient(90deg,#ffd56b,#9b87f5); color:#111; box-shadow:0 0 12px #ffd56b; }
+.rarity-badge.LEG { background:linear-gradient(90deg,#ffa800,#ff6b6b); color:#111; box-shadow:0 0 12px #ffa800; }
+.rarity-badge.MYTH{ background:linear-gradient(90deg,#ff4ecd,#7cf3ff); color:#111; box-shadow:0 0 14px #ff4ecd; }
+.rarity-badge.ANC { background:linear-gradient(90deg,#7cff4e,#ffd56b); color:#111; box-shadow:0 0 14px #7cff4e; }
+.rarity-badge.COS { background:linear-gradient(90deg,#00e5ff,#7a00ff); color:#111; box-shadow:0 0 14px #00e5ff; }
+.rarity-badge.SEC { background:linear-gradient(90deg,#6b0000,#0b0000); color:#fff; box-shadow:0 0 16px #ff0000; }
+.rarity-badge.GOD {background: linear-gradient(90deg,#fff1a6,#ffd56b,#ffb300); color:#111; box-shadow: 0 0 16px rgba(255,213,107,0.9), 0 0 24px rgba(255,179,0,0.6); }
+
+/* Utility */
+.muted-small { color:var(--muted); font-size:12px; }
+
+/* =========================
+   ACCOUNT SYSTEM STYLES
+   ========================= */
+#account-bar {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  background: rgba(20,24,35,0.85);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 9999;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+#account-bar button {
+  font-size: 12px;
+  padding: 3px 8px;
+}
+#account-actions button {
+  font-size: 12px;
+  padding: 3px 8px;
+}
+#login-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+#login-modal.hidden { display: none; }
+.modal-content {
+  background: #232838;
+  padding: 16px;
+  border-radius: 10px;
+  width: 280px;
+  text-align: center;
+}
+#account-list {
+  margin-top: 10px;
+  list-style: none;
+  padding: 0;
+}
+#account-list li {
+  padding: 5px;
+  background: rgba(255,255,255,0.05);
+  margin-top: 5px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#account-list li:hover {
+  background: rgba(255,255,255,0.1);
+}
+
+</style>
+</head>
+<body>
+<div id="eventBanner">
+  <div class="banner-track">
+    <div class="banner-slide">
+      <img src="https://i.ibb.co.com/0pZtQ75V/image.png" alt="Groks Gacha Nardius 1" />
+    </div>
+    <div class="banner-slide">
+      <img src="https://i.ibb.co.com/QvmvSfmZ/image.png" alt="Groks Gacha Nardius 2" />
+    </div>
+  </div>
+  <button class="banner-arrow left">◀</button>
+  <button class="banner-arrow right">▶</button>
+</div>
+
+<header style="text-align:center;padding:24px 12px 8px;">
+  <h1>✨ SPECIALZ FORCEZ GACHA! - 1.5X LUCK! ☘️ GROKSY</h1>
+  <div class="sub">All features preserved, Make up to date for codes! version 1.03v Alpha</div>
+</header>
+
+<div class="wrap">
+
+  <!-- PLAYER INFO PANEL -->
+  <div class="panel">
+    <div class="row space">
+      <div class="row">
+        <span class="pill">🪙Gold: <span id="gold" class="money">0</span></span>
+        <span class="pill">💎Gems: <span id="gems" class="money">0</span></span>
+        <span class="pill">Units: <span id="unitCount">0</span></span>
+        <span class="pill">Auto-Upgrade(Soon): <input id="autoToggle" type="checkbox"></span>
+        <span class="pill">Total Pulls: <span id="totalPulls">0</span></span>
+        <span class="pill">Cosmic Pity (6000) = <span id="pityCount">0</span></span>
+      </div>
+      
+      <div class="row" id="top-buttons">
+        <button class="primary pull-btn" data-times="1" id="pull1">Pull ×1</button>
+        <button class="primary pull-btn" data-times="10" id="pull10">Pull ×10</button>
+        <button class="primary pull-btn" data-times="100" id="pull100">Pull ×100</button>
+        <button class="primary pull-btn" data-times="500" id="pull500">Pull ×500</button>
+        <button id="sellDupes" class="danger">Sell Duplicates</button>
+        <button id="sellAll">Sell All</button>
+      </div>
+    </div>
+    <div id="rates" class="small muted" style="margin-top:8px"></div>
+  </div>
+
+<!-- LOGIN / REGISTER SCREEN -->
+<div id="login-screen" style="
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:100vh;
+  background:#0c0d11;
+  color:white;
+  flex-direction:column;
+  z-index:9999;
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+">
+  <h1 style="margin-bottom:30px;font-size:42px;">Ultimate+ GROKS Gacha — Login</h1>
+  
+  <input id="login-username" type="text" placeholder="Username" style="
+    padding:15px;
+    margin-bottom:15px;
+    width:300px;
+    font-size:18px;
+    border-radius:8px;
+    border:none;
+    outline:none;
+  ">
+  
+  <input id="login-password" type="password" placeholder="Password" style="
+    padding:15px;
+    margin-bottom:20px;
+    width:300px;
+    font-size:18px;
+    border-radius:8px;
+    border:none;
+    outline:none;
+  ">
+  
+  <button id="login-btn" style="
+    padding:14px 26px;
+    font-weight:bold;
+    font-size:18px;
+    border-radius:8px;
+    border:none;
+    background:#28a745;
+    color:white;
+    cursor:pointer;
+  ">Login</button>
+  
+  <button id="register-btn" style="
+    padding:14px 26px;
+    font-weight:bold;
+    font-size:18px;
+    border-radius:8px;
+    border:none;
+    background:#007bff;
+    color:white;
+    cursor:pointer;
+    margin-top:10px;
+  ">Register</button>
+  
+  <div id="login-message" style="margin-top:15px;font-size:16px;color:#ff5a7a;"></div>
+
+  <!-- ▼ Accounts Section -->
+<!-- ▼ Login Screen Accounts Section -->
+<div id="login-accounts-panel" style="margin-top:30px; text-align:center;">
+  <button id="login-accounts-toggle" style="
+    background:#444; color:#fff;
+    border:none; padding:16px 32px;
+    border-radius:6px; cursor:pointer;
+  ">👤 Accounts ▼</button>
+
+  <div id="login-accounts-content" style="
+    display:none;
+    margin-top:10px;
+    background:#1a1a1a;
+    padding:12px;
+    border-radius:8px;
+    max-height:200px;
+    overflow-y:auto;
+    width:300px;
+    text-align:left;
+  ">
+    <ul id="login-accounts-list" style="list-style:none; padding:0; margin:0;"></ul>
+  </div>
+</div>
+<!-- ▲ Login Screen Accounts Section -->
+</div>
+
+<!-- GAME CONTENT -->
+<div id="game-container" style="display:none;">
+  <!-- Your existing Ultimate+ Gacha game HTML goes here -->
+</div>
+
+<!-- ===== Event Button ===== -->
+<div class="panel event-panel" style="flex:1; min-width:200px; text-align:center;">
+  <button id="openEventMenu" class="eventBtn">
+    Groks Nardius Event
+  </button>
+</div>
+
+<!-- ================= EVENT MODAL ================= -->
+<div id="questsWrap" style="margin-top:30px;"></div>
+
+<div id="eventModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:20000; align-items:center; justify-content:center;">
+  <div style="background:#1a0f2e; border-radius:20px; padding:30px; width:95%; max-width:900px; color:white; box-shadow:0 0 30px rgba(0,0,0,0.8); position:relative;">
+    
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <div style="font-size:30px; font-weight:900; color:#ff6bdf; text-shadow:0 0 10px #ff6bdf;">
+        🌌 Groks’s Gacha Nardius Event
+      </div>
+      <button id="closeEventMenu" style="background:#ff5a7a; border:none; padding:10px 18px; font-size:18px; font-weight:bold; border-radius:10px; cursor:pointer;">
+        ✖ Close
+      </button>
+    </div>
+
+    <!-- Wallet Row -->
+    <div id="eventWalletRow" style="display:flex; gap:20px; margin-bottom:20px; font-size:20px; font-weight:bold;">
+      <div>🪙 Gold: <span id="eventGoldValue">0</span></div>
+      <div>💎 Gems: <span id="eventGemsValue">0</span></div>
+      <div>🏐 Groksy Balls: <span id="eventBallsValue">0</span></div>
+    </div>
+
+    <!-- Event Content -->
+    <div style="font-size:18px; line-height:1.6; margin-bottom:20px;">
+      🎉 Welcome to the <b>Groks’s Gacha Nardius</b> event!  
+      Earn <b>🏐 Groksy Balls</b> from battles and quests.  
+      Exchange them for exclusive rewards and units!  
+    </div>
+
+    <!-- Quests go here INSIDE modal -->
+    <div id="questsWrap" style="margin-top:20px;"></div>
+
+    <div style="margin-top:20px; text-align:center;">
+      <button class="primary" style="background:#28a745; padding:12px 20px; font-size:18px; border-radius:10px;">
+        🎁 Open Event Shop
+      </button>
+    </div>
+  </div>
+</div>
+
+  <!-- DIVIDER -->
+  <hr style="border:1px solid rgba(255,255,255,0.08); margin:20px 0;">
+
+<!-- RESULTS PANEL -->
+<div class="panel gacha-panel">
+  <div class="gacha-bg"></div>
+
+  <div class="gacha-content">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <strong>Gacha Results</strong>
+      <button id="skipAnimBtn" style="display:none;" class="primary">Skip Pulling Animation</button>
+    </div>
+    <div class="grid" id="results" style="margin-top:12px; max-height:400px;"></div>
+    <div class="muted-small" style="margin-top:10px">
+      Pull history, stats, and additional debugging are available in the developer console.
+    </div>
+  </div>
+</div>
+
+  <!-- DIVIDER -->
+  <hr style="border:1px solid rgba(255,255,255,0.08); margin:20px 0;">
+
+  <!-- INVENTORY + BATTLE -->
+  <div style="display:flex; gap:14px; flex-wrap:wrap;">
+
+<!-- INVENTORY -->
+<div class="panel" style="flex:2; min-width:500px; max-width:700px;">
+  <strong>Inventory</strong>
+  <div class="muted-small" style="margin-bottom:10px">
+    Click upgrade to spend gold to upgrade your weak units into giga chads.
+  </div>
+
+  <!-- Scrollable Inventory Table -->
+  <div style="max-height:400px; overflow-y:auto;">
+    <table id="invTable" style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr>
+          <th>Unit</th>
+          <th>Rarity</th>
+          <th class="right">Lv</th>
+          <th class="right">Amount</th>
+          <th class="right">Power</th>
+          <th class="right">Type</th>
+          <th class="right">Upgrade</th>
+          <th class="right">Sell</th>
+        </tr>
+      </thead>
+      <tbody id="invBody"><!-- Populated dynamically by JS --></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- UPDATE LOCKOVERLAY -->
+<div id="updateOverlay" style="
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.9);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  z-index: 999999;
+  font-family: sans-serif;
+">
+  <h1 style="color: gold; font-size: 2rem; margin-bottom: 1rem;">UPDATING IN PROCESS</h1>
+  <p style="color: white; margin-bottom: 1rem;">Enter code for early access:</p>
+  <input id="updateCodeInput" type="password" placeholder="Enter code" style="padding: 10px; font-size: 1rem; border-radius: 6px; border: none; text-align: center;"/>
+  <button id="updateCodeBtn" style="margin-top: 1rem; padding: 10px 20px; font-size: 1rem; border: none; border-radius: 6px; background: gold; cursor: pointer;">Submit</button>
+  <p id="updateError" style="color: red; margin-top: 0.5rem; display: none;">Don't even try</p>
+</div>
+
+<!-- GAME CONTENT -->
+<div id="game-container" style="display:none;">
+  <!-- Your existing Ultimate+ Gacha game HTML goes here -->
+</div>
+
+<!-- ACCOUNT BAR -->
+<div id="account-bar">
+  Logged in as: <span id="current-user-label">None</span>
+  <button id="logout-btn">Logout</button>
+  <button id="delete-account-btn" class="danger">Delete</button>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="login-modal" class="hidden">
+  <div class="modal-content">
+    <h3>Login / Create Account</h3>
+    <input type="text" id="account-name" placeholder="Enter account name" maxlength="20">
+    <div class="small muted">Max 3 accounts allowed</div>
+    <button id="login-btn">Login</button>
+    <ul id="account-list"></ul>
+  </div>
+</div>
+
+<!-- Sell All Confirmation Modal -->
+<div id="sellAll-confirm-modal" class="hidden">
+  <div class="confirm-box">
+    <p>Are you sure you want to sell <b>ALL</b> units in your inventory? This cannot be undone.</p>
+    <div style="margin-top: 14px;">
+      <button id="sellAll-confirm-yes" class="confirm-yes">Yes, Sell All</button>
+      <button id="sellAll-confirm-no" class="confirm-no">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ARENA MODAL ================= -->
+<div id="arenaInfoModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:10000; align-items:center; justify-content:center;">
+  <div style="background:#1b1f2e; border-radius:20px; padding:30px; width:95%; max-width:1100px; color:white; box-shadow:0 0 30px rgba(0,0,0,0.8);">
+
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <div style="font-size:30px; font-weight:900; color:#ffd56b; text-shadow:0 0 10px #ffd56b;">
+        ⚔ Battle Arena Information
+      </div>
+      <button id="closeArenaMenu" style="background:#ff5a7a; border:none; padding:10px 18px; font-size:18px; font-weight:bold; border-radius:10px; cursor:pointer;">
+        ✖ Close
+      </button>
+    </div>
+
+    <!-- Intro -->
+    <div style="font-size:18px; margin-bottom:20px; line-height:1.6;">
+      Enter the <b>Arena</b> to fight opponents and win rewards.  
+      Rewards and enemy tiers scale with difficulty.  
+      <span style="color:#ff5a7a">Practice Mode</span> gives no rewards or punishments.
+    </div>
+
+    <!-- Difficulty Selector -->
+    <div style="margin-bottom:20px;">
+      <label style="font-size:20px; font-weight:bold; margin-right:12px;">Select Difficulty:</label>
+      <select id="battleDifficulty" style="padding:10px; font-size:18px; border-radius:8px;">
+        <option value="beginner">Beginner</option>
+        <option value="amateur">Amateur</option>
+        <option value="adequate">Adequate</option>
+        <option value="intermediate">Intermediate</option>
+        <option value="advanced">Advanced</option>
+        <option value="expert">Expert</option>
+        <option value="master">Master</option>
+        <option value="pro">Pro</option>
+        <option value="champion">Champion</option>
+        <option value="godly">Godly</option>
+        <option value="ascended">Ascended</option>
+        <option value="primgod">Primordial God</option>
+      </select>
+    </div>
+
+    <!-- Mode Selector -->
+    <div style="margin-bottom:20px; font-size:18px;">
+      <label><input type="radio" name="battleMode" value="battle" checked> Battle Mode</label>
+      <label style="margin-left:20px;"><input type="radio" name="battleMode" value="practice"> Practice Mode</label>
+    </div>
+
+    <!-- Info Box -->
+    <div id="arenaDifficultyInfo" style="background:#232943; padding:18px; border-radius:12px; font-size:18px; line-height:1.6; margin-bottom:20px;">
+      Select a difficulty to view entry cost, rewards, and enemy details.
+    </div>
+
+    <!-- Enter Arena Button (keep old ID too for compatibility) -->
+    <div style="text-align:center;">
+      <button id="enterArena" class="primary" style="background:#28a745; border:none; padding:14px 28px; font-size:22px; font-weight:bold; border-radius:12px; cursor:pointer; box-shadow:0 0 12px #28a745;">
+        🗡 Enter Arena
+      </button>
+      <!-- hidden alias for legacy JS -->
+      <button id="openBattle" style="display:none"></button>
+    </div>
+
+    <!-- Legacy results/info containers so JS doesn’t break -->
+    <div id="battleInfo" style="display:none"></div>
+    <div id="battleResults" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ================= ARENA PANEL (banner + button) ================= -->
+<div class="panel battle-panel" style="flex:1; min-width:200px;">
+  <div class="battle-banner">
+    <img src="https://i.ibb.co.com/DPCmc0Td/BATTLE.png" alt="BATTLE" />
+  </div>
+
+  <div style="margin-top:8px; text-align:center">
+    <button id="openArenaMenu" class="primary">⚔ Open Arena</button>
+  </div>
+</div>
+
+<!-- Index Button -->
+<button id="indexBtn" class="primary">📖 Unit Index</button>
+
+<!-- Index Popup -->
+<div id="indexPopup">
+  <div class="index-card">
+    <!-- close button -->
+    <button id="indexCloseBtn" aria-label="Close Index" title="Close">✖</button>
+
+    <div class="index-main">
+      <div id="indexContainer"></div>
+    </div>
+
+    <aside class="index-rewards-panel">
+      <h3>Milestone Rewards</h3>
+      <button id="claimAllRewards" class="reward-claim" style="margin-bottom:8px;">Claim All Available</button>
+
+      <button id="refreshIndexBtn" class="reward-claim" style="margin-bottom:8px;">🔄 Refresh Index</button>
+
+      <div id="indexRewards"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+
+/* =========================
+   LOGIN / REGISTER SYSTEM (with 3 account limit + delete + no logout if no account + password min length)
+   Per-account isolation: snapshots all non-meta localStorage keys into gacha@<user>:globals
+   ========================= */
+
+const USERS_KEY = 'gacha-users';
+const LOGIN_KEY = 'gacha-login';
+const MAX_ACCOUNTS = 3;
+const MIN_PASSWORD_LENGTH = 7;
+
+/* =========================
+   PER-ACCOUNT SNAPSHOT STORAGE
+   ========================= */
+const META_KEYS = new Set([USERS_KEY, LOGIN_KEY, 'gameEarlyAccess']); // do not move these
+
+function nsPrefix(user){ return `gacha@${encodeURIComponent(user)}:`; }
+function snapshotKey(user){ return nsPrefix(user) + 'globals'; }
+
+function isMetaKey(k){
+  // Don't move meta keys or any namespaced data (belonging to any account)
+  return META_KEYS.has(k) || k.startsWith('gacha@');
+}
+
+function listNonMetaLocalKeys(){
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i);
+    if (!isMetaKey(k)) keys.push(k);
+  }
+  return keys;
+}
+
+function captureGlobals(){
+  // Grab ALL non-meta keys/values as strings
+  const obj = {};
+  const keys = listNonMetaLocalKeys();
+  keys.forEach(k => { obj[k] = localStorage.getItem(k); });
+  return obj;
+}
+
+function clearGlobals(){
+  const keys = listNonMetaLocalKeys();
+  keys.forEach(k => localStorage.removeItem(k));
+}
+
+function hydrateGlobals(obj){
+  if (!obj || typeof obj !== 'object') return;
+  Object.keys(obj).forEach(k => {
+    if (!isMetaKey(k)) localStorage.setItem(k, obj[k]);
+  });
+}
+
+function readSnapshot(user){
+  const raw = localStorage.getItem(snapshotKey(user));
+  try { return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+}
+
+function writeSnapshot(user, obj){
+  localStorage.setItem(snapshotKey(user), JSON.stringify(obj || {}));
+}
+
+function saveSnapshotForCurrentUser(){
+  const user = getLoggedInUser();
+  if (!user) return;
+  writeSnapshot(user, captureGlobals());
+}
+
+/** Switch the active account:
+ *  - Stash current global keys into previous user's snapshot (if any)
+ *  - Wipe globals
+ *  - Load new user's snapshot into globals
+ *  - Mark LOGIN_KEY
+ */
+function switchToUser(newUser){
+  const prev = getLoggedInUser();
+  if (prev && prev !== newUser){
+    writeSnapshot(prev, captureGlobals());
+  }
+  clearGlobals();
+  hydrateGlobals(readSnapshot(newUser));
+  setLoggedInUser(newUser);
+}
+
+/* Optional: a handy wipe function just for the current account */
+function wipeCurrentAccountProgress(){
+  const user = getLoggedInUser();
+  if (!user) return;
+  // clear globals belonging to active user
+  clearGlobals();
+  // remove that user's snapshot
+  localStorage.removeItem(snapshotKey(user));
+  // leave login intact so they remain logged-in, but with a fresh state
+  // You likely want to reset your in-memory state & UI here:
+  resetGameStateToZeros(); // defined below
+  // Store empty snapshot so nothing bleeds in later
+  writeSnapshot(user, {});
+}
+
+/* =========================
+   YOUR ORIGINAL HELPERS
+   ========================= */
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+}
+
+function renderLoginAccountsList() {
+  const list = document.getElementById('login-accounts-list');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const users = getUsers();
+  if (!users.length) {
+    list.innerHTML = '<li>No accounts yet.</li>';
+    return;
+  }
+
+  users.forEach(u => {
+    const li = document.createElement('li');
+    li.style.display = 'flex';
+    li.style.justifyContent = 'space-between';
+    li.style.marginBottom = '6px';
+
+    const span = document.createElement('span');
+    span.textContent = u.username;
+    span.style.cursor = 'pointer';
+    span.style.color = '#ffd56b';
+    span.style.fontWeight = 'bold';
+
+    // clicking username auto-fills login box
+    span.addEventListener('click', () => {
+      document.getElementById('login-username').value = u.username;
+      document.getElementById('login-password').focus();
+    });
+
+    // delete button
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.style.background = '#ff5a7a';
+    delBtn.style.border = 'none';
+    delBtn.style.color = '#fff';
+    delBtn.style.borderRadius = '4px';
+    delBtn.style.cursor = 'pointer';
+    delBtn.addEventListener('click', () => {
+      const confirmDelete = confirm(`Delete account "${u.username}"? This cannot be undone.`);
+      if (!confirmDelete) return;
+      const enteredPass = prompt(`Enter password for "${u.username}" to confirm deletion:`);
+      if (!enteredPass) return;
+
+      if (hashPassword(enteredPass) !== u.passwordHash) {
+        alert("Incorrect password. Account not deleted.");
+        return;
+      }
+
+      let updated = users.filter(acc => acc.username !== u.username);
+      saveUsers(updated);
+      localStorage.removeItem(snapshotKey(u.username));
+      renderLoginAccountsList();
+    });
+
+    li.appendChild(span);
+    li.appendChild(delBtn);
+    list.appendChild(li);
+  });
+}
+
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+function hashPassword(password) {
+  let hash = 0;
+  for (let i = 0; i < password.length; i++) {
+    hash = (hash << 5) - hash + password.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash.toString();
+}
+
+function getLoggedInUser() {
+  return localStorage.getItem(LOGIN_KEY);
+}
+
+function setLoggedInUser(username) {
+  localStorage.setItem(LOGIN_KEY, username);
+}
+
+function showMessage(msg, isError) {
+  const el = document.getElementById('login-message');
+  if (!el) return;
+  el.style.color = isError ? '#ff5a7a' : '#7cff4e';
+  el.textContent = msg || '';
+}
+
+/* =========================
+   RUNTIME RESET (sets globals to 0 so UI shows fresh account)
+   ========================= */
+function resetGameStateToZeros(){
+  // Only touch if these globals exist elsewhere in your game
+  window.gold = 0;
+  window.gems = 0;
+  window.pityCount = 0;
+  window.totalPulls = 0;
+  window.inventory = new Map();
+  window.discoveredUnits = {};
+  window.claimedIndexRewards = {};
+  window.hourlyDay = 1;
+  window.lastClaimTime = 0;
+  window.rewardMultiplier = 1;
+
+  // Refresh HUD if helpers exist
+  if (typeof showGold === 'function') showGold();
+  if (typeof updateGemsUI === 'function') updateGemsUI();
+  const tp = document.getElementById('totalPulls'); if (tp) tp.textContent = '0';
+  const pc = document.getElementById('pityCount'); if (pc) pc.textContent = '0';
+  const uc = document.getElementById('unitCount'); if (uc) uc.textContent = '0';
+}
+
+/* =========================
+   LOGIN
+   ========================= */
+function login(username, password) {
+  const users = getUsers();
+  if (!users || users.length === 0) {
+    showMessage('No accounts found. Please register first.', true);
+    return false;
+  }
+  username = (username || '').trim();
+  password = (password || '').trim();
+  if (!username || !password) {
+    showMessage('Please enter both username and password.', true);
+    return false;
+  }
+  const user = users.find(u => u.username === username);
+  if (!user) {
+    showMessage(`User "${username}" not found. Please register.`, true);
+    return false;
+  }
+  if (user.passwordHash !== hashPassword(password)) {
+    showMessage('Incorrect password.', true);
+    return false;
+  }
+
+  // ✅ switch snapshots before showing game
+  switchToUser(username);
+
+  const label = document.getElementById('current-user-label');
+  if (label) label.textContent = username;
+
+  showMessage('', false);
+  showGameScreen();
+  if (typeof init === 'function') init();
+
+  // ✅ Only start tutorial if this is a NEW account or a mid-tutorial account
+  if (user.isNewAccount) {
+    tutorialActive = true;
+    tutorialStep = 0;
+    runTutorialStep();
+
+    // mark as not new anymore
+    user.isNewAccount = false;
+    saveUsers(users);
+
+  } else {
+
+    const stepKey = `tutorialStep.${username}`;
+    const completedKey = `tutorialComplete.${username}`;
+    if (localStorage.getItem(completedKey) !== "1") {
+      const savedStep = localStorage.getItem(stepKey);
+      if (savedStep !== null) {
+        tutorialActive = true;
+        tutorialStep = parseInt(savedStep, 10) || 0;
+        runTutorialStep();
+      }
+    }
+  }
+
+  return true;
+}
+
+/* =========================
+   REGISTER
+   ========================= */
+function register(username, password) {
+  let users = getUsers();
+
+  username = (username || '').trim();
+  password = (password || '').trim();
+
+  if (!username || !password) {
+    showMessage('Please enter both username and password.', true);
+    return false;
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    showMessage(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`, true);
+    return false;
+  }
+
+  if (users.length >= MAX_ACCOUNTS) {
+    showMessage('You can only have up to 3 accounts. Delete one to register a new account.', true);
+    return false;
+  }
+
+  if (users.find(u => u.username === username)) {
+    showMessage(`The username "${username}" is already taken. Please choose another.`, true);
+    return false;
+  }
+
+  users.push({ 
+    username, 
+    passwordHash: hashPassword(password), 
+    isNewAccount: true 
+  });
+  saveUsers(users);
+
+  // Start fresh snapshot
+  writeSnapshot(username, {});
+
+  showMessage(`Account "${username}" created successfully! You can now log in.`, false);
+  return true;
+}
+
+/* =========================
+   LOGOUT
+   ========================= */
+function logoutUser() {
+  const currentUser = getLoggedInUser();
+  const bar = document.getElementById('account-bar');
+
+  if (!currentUser || currentUser === 'None') {
+    const oldError = document.getElementById('logout-error');
+    if (oldError) oldError.remove();
+
+    const errorBox = document.createElement('div');
+    errorBox.id = 'logout-error';
+    errorBox.style.marginLeft = '10px';
+    errorBox.style.color = '#ff5a7a';
+    errorBox.textContent = 'No account is currently logged in.';
+    if (bar) bar.appendChild(errorBox);
+
+    setTimeout(() => { errorBox?.remove(); }, 3000);
+    return;
+  }
+
+  const existingConfirm = document.getElementById('logout-confirm');
+  existingConfirm?.remove();
+
+  const confirmBox = document.createElement('div');
+  confirmBox.id = 'logout-confirm';
+  confirmBox.style.marginLeft = '10px';
+  confirmBox.innerHTML = `
+    <span style="color:#ffd56b">Are you sure?</span>
+    <button id="confirm-logout-yes" style="margin-left:5px;">Yes</button>
+    <button id="confirm-logout-no" style="margin-left:3px;">Cancel</button>
+  `;
+  bar?.appendChild(confirmBox);
+
+  document.getElementById('confirm-logout-yes')?.addEventListener('click', () => {
+    saveSnapshotForCurrentUser();   // stash globals back to that account
+    clearGlobals();                 // prevent bleed into next session
+    localStorage.removeItem(LOGIN_KEY);
+    location.reload();
+  });
+
+  document.getElementById('confirm-logout-no')?.addEventListener('click', () => {
+    confirmBox.remove();
+  });
+}
+
+/* =========================
+   DELETE ACCOUNT
+   ========================= */
+function deleteAccount() {
+  const currentUser = getLoggedInUser();
+  if (!currentUser) return;
+  if (!confirm(`Delete account "${currentUser}"? All progress will be lost.`)) return;
+
+  // Remove from users list
+  let users = getUsers().filter(u => u.username !== currentUser);
+  saveUsers(users);
+
+  // Remove that user's snapshot
+  localStorage.removeItem(snapshotKey(currentUser));
+
+  // Clear globals and log out
+  clearGlobals();
+  localStorage.removeItem(LOGIN_KEY);
+  location.reload();
+}
+
+/* =========================
+   SCREEN HANDLERS
+   ========================= */
+function showLoginScreen() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('game-container').style.display = 'none';
+}
+
+function wirePullButtons() {
+  document.querySelectorAll('.pull-btn').forEach(btn => {
+    if (btn.dataset.wired) return;
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', () => {
+      const times = Number(btn.dataset.times || 1);
+      const instant = times >= 600; // skip animation for big pulls
+      if (typeof pull === 'function') pull(times, instant);
+      // Save snapshot for this account after pulls
+      saveSnapshotForCurrentUser();
+    });
+  });
+}
+
+function renderAccountsList() {
+  const accountsList = document.getElementById('accounts-list');
+  accountsList.innerHTML = '';
+
+  const users = getUsers();
+  if (!users.length) {
+    accountsList.innerHTML = '<li>No accounts yet.</li>';
+    return;
+  }
+
+  users.forEach(u => {
+    const li = document.createElement('li');
+
+    const span = document.createElement('span');
+    span.className = 'username';
+    span.textContent = u.username;
+
+    const actions = document.createElement('div');
+    actions.className = 'account-actions';
+
+    // Delete button (requires password, permanent)
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-btn';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => {
+      const confirmDelete = confirm(`Delete account "${u.username}"? This cannot be undone.`);
+      if (!confirmDelete) return;
+
+      const enteredPass = prompt(`Enter password for "${u.username}" to confirm deletion:`);
+      if (!enteredPass) {
+        alert("Deletion cancelled.");
+        return;
+      }
+
+      if (hashPassword(enteredPass) !== u.passwordHash) {
+        alert("Incorrect password. Account not deleted.");
+        return;
+      }
+
+      // Remove from users list
+      let updatedUsers = users.filter(acc => acc.username !== u.username);
+      saveUsers(updatedUsers);
+
+      // Remove snapshot data
+      localStorage.removeItem(snapshotKey(u.username));
+
+      // If this user was logged in, logout
+      if (getLoggedInUser() === u.username) {
+        clearGlobals();
+        localStorage.removeItem(LOGIN_KEY);
+        location.reload();
+      } else {
+        renderAccountsList();
+      }
+    });
+
+    actions.appendChild(delBtn);
+    li.appendChild(span);
+    li.appendChild(actions);
+    accountsList.appendChild(li);
+  });
+}
+
+// Toggle open/close
+document.getElementById('toggle-accounts-btn')?.addEventListener('click', () => {
+  const content = document.getElementById('accounts-content');
+  if (content.style.display === 'block') {
+    content.style.display = 'none';
+    document.getElementById('toggle-accounts-btn').textContent = '👤 Accounts ▼';
+  } else {
+    renderAccountsList();
+    content.style.display = 'block';
+    document.getElementById('toggle-accounts-btn').textContent = '👤 Accounts ▲';
+  }
+}); 
+
+document.getElementById('login-accounts-toggle')?.addEventListener('click', () => {
+  const content = document.getElementById('login-accounts-content');
+  if (!content) return;
+
+  if (content.style.display === 'block') {
+    content.style.display = 'none';
+    document.getElementById('login-accounts-toggle').textContent = '👤 Accounts ▼';
+  } else {
+    renderLoginAccountsList();
+    content.style.display = 'block';
+    document.getElementById('login-accounts-toggle').textContent = '👤 Accounts ▲';
+  }
+});
+
+// Render list whenever game screen shows
+function showGameScreen() {
+  const login = document.getElementById('login-screen');
+  const game  = document.getElementById('game-container');
+  if (login) login.style.display = 'none';
+  if (game)  game.style.display = 'block';
+
+  // make sure accounts dropdown is refreshed
+  if (typeof renderAccountsList === 'function') renderAccountsList();
+  // wire pull buttons every time just in case
+  if (typeof wirePullButtons === 'function') wirePullButtons();
+}
+
+/* =========================
+   BUTTON EVENTS
+   ========================= */
+document.getElementById('login-btn')?.addEventListener('click', () => {
+  const username = document.getElementById('login-username')?.value;
+  const password = document.getElementById('login-password')?.value;
+  login(username, password);
+});
+
+document.getElementById('register-btn')?.addEventListener('click', () => {
+  const username = document.getElementById('login-username')?.value;
+  const password = document.getElementById('login-password')?.value;
+  register(username, password);
+});
+
+document.getElementById('logout-btn')?.addEventListener('click', logoutUser);
+document.getElementById('delete-account-btn')?.addEventListener('click', deleteAccount);
+
+/* =========================
+   AUTO LOGIN (single handler)
+   ========================= */
+window.addEventListener('DOMContentLoaded', () => {
+  wirePullButtons();
+  if (typeof setPullButtonsEnabled === 'function') setPullButtonsEnabled(true);
+
+  const user = getLoggedInUser();
+  if (user) {
+    // Ensure globals match this user
+    switchToUser(user);
+
+    const label = document.getElementById('current-user-label');
+    if (label) label.textContent = user;
+
+    // If nothing existed yet for this user, UI should show zeros
+    if (listNonMetaLocalKeys().length === 0) {
+      resetGameStateToZeros();
+      // write empty snapshot so future switches stay clean
+      writeSnapshot(user, {});
+    }
+
+    showGameScreen();
+    if (typeof init === 'function') init();
+  } else {
+    showLoginScreen();
+  }
+});
+
+/* Persist snapshot on tab close */
+window.addEventListener('beforeunload', () => {
+  saveSnapshotForCurrentUser();
+});
+
+/* =========================
+   VERSION BUSTER (kept)
+   ========================= */
+const version = "1"; // Change this number when you update
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Update JS files
+  document.querySelectorAll('script[src]').forEach(s => {
+    s.src = bustCache(s.getAttribute('src').split('?')[0]);
+  });
+
+  // Update CSS files
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+    l.href = bustCache(l.getAttribute('href').split('?')[0]);
+  });
+});
+
+function updateGemsUI() {
+  const el = document.getElementById('gems');
+  if (el) el.textContent = formatNum(typeof gems !== 'undefined' ? gems : 0);
+}
+
+function bustCache(file) {
+  return file + "?v=" + version;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Update JS files
+  document.querySelectorAll('script[src]').forEach(s => {
+    s.src = bustCache(s.getAttribute('src').split('?')[0]);
+  });
+
+  // Update CSS files
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+    l.href = bustCache(l.getAttribute('href').split('?')[0]);
+  });
+});
+
+// ==========================
+// Account-specific LS Keys
+// ==========================
+function hourlyKey(base) {
+  const user = getLoggedInUser();
+  if (!user) return null;
+  return `hourly.${user}.${base}`;
+}
+
+// In-memory
+let hourlyDay = 1;
+let lastClaimTime = 0;
+let rewardMultiplier = 1;
+
+// Track last strongest
+let lastStrongest = 0;
+
+// --- Sync helpers ---
+function syncHourlyStateFromStorage() {
+  const kDay = hourlyKey("day");
+  const kLast = hourlyKey("last");
+  const kMult = hourlyKey("mult");
+  if (!kDay || !kLast || !kMult) return;
+
+  hourlyDay = parseInt(localStorage.getItem(kDay) || '1', 10);
+  lastClaimTime = parseInt(localStorage.getItem(kLast) || '0', 10);
+  rewardMultiplier = parseFloat(localStorage.getItem(kMult) || '1');
+}
+
+function persistHourlyState() {
+  const kDay = hourlyKey("day");
+  const kLast = hourlyKey("last");
+  const kMult = hourlyKey("mult");
+  if (!kDay || !kLast || !kMult) return;
+
+  localStorage.setItem(kDay, String(hourlyDay));
+  localStorage.setItem(kLast, String(lastClaimTime));
+  localStorage.setItem(kMult, String(rewardMultiplier));
+}
+
+// ==========================
+// Base Rewards
+// ==========================
+const baseRewards = [
+  { type: 'gems', amount: 15 },
+  { type: 'gems', amount: 30 },
+  { type: 'gold', amount: 'strongest_x3' },     // Hour 3
+  { type: 'gems', amount: 90 },
+  { type: 'gems', amount: 250 },
+  { type: 'gold', amount: 'strongest_x18' },    // Hour 6
+  { type: 'gems', amount: 1200 }
+];
+
+// ==========================
+// Strongest Unit Calculator
+// ==========================
+function strongestUpgradeCost() {
+  let max = 0;
+  if (window.inventory && typeof window.inventory.forEach === 'function') {
+    inventory.forEach(u => {
+      const cost = upgradeCostGold(u.rarityKey, u.level, u.growthRate);
+      if (cost > max) max = cost;
+    });
+  }
+  return max;
+}
+
+// ==========================
+// Rewards Generator
+// ==========================
+function getCurrentRewards() {
+  const strongest = strongestUpgradeCost();
+  return baseRewards.map((r) => {
+    let amt;
+    if (r.amount === 'strongest_x3') {
+      amt = strongest > 0 ? strongest * 3 : 5000;
+    } else if (r.amount === 'strongest_x18') {
+      amt = strongest > 0 ? strongest * 18 : 20000;
+    } else {
+      amt = r.amount;
+    }
+    return { type: r.type, amount: Math.floor(amt * rewardMultiplier) };
+  });
+}
+
+// ==========================
+// Hourly Ready Check
+// ==========================
+function isHourlyReady() {
+  syncHourlyStateFromStorage();
+  const now = Date.now();
+  return (now - lastClaimTime) >= 3600000;
+}
+
+// ==========================
+// Countdown
+// ==========================
+let hourlyTimer = null;
+
+function startHourlyCountdown() {
+  const btn = document.getElementById('hourlyRewardsBtn');
+  if (!btn) return;
+
+  syncHourlyStateFromStorage();
+
+  if (hourlyTimer) clearInterval(hourlyTimer);
+
+  function updateTimer() {
+    const now = Date.now();
+    let nextReset = lastClaimTime + 3600000; 
+    let diff = Math.max(0, nextReset - now);
+
+    let minutes = Math.floor(diff / 60000);
+    let seconds = Math.floor((diff % 60000) / 1000);
+
+    btn.textContent = `⏳ Hourly (${minutes}m ${seconds}s)`;
+    btn.style.border = "2px solid gold";
+    btn.style.boxShadow = "0 0 8px gold";
+
+    if (diff <= 0) {
+      clearInterval(hourlyTimer);
+      btn.textContent = "⚡ Hourly Reward Ready!";
+      btn.style.border = "2px solid lime";
+      btn.style.boxShadow = "0 0 12px lime";
+    }
+  }
+
+  updateTimer();
+  hourlyTimer = setInterval(updateTimer, 1000);
+}
+
+// ==========================
+// UI Renderer
+// ==========================
+function renderHourlyRewards() {
+  if (!getLoggedInUser()) return;
+  syncHourlyStateFromStorage();
+
+  const rewards = getCurrentRewards();
+  const calendar = document.getElementById('hrCalendar');
+  const streak = document.getElementById('hrStreakNote');
+
+  streak.textContent = rewardMultiplier > 1
+    ? `Current streak multiplier: ×${rewardMultiplier.toFixed(2)}`
+    : `Claim hourly to increase rewards every 7 claims!`;
+
+  calendar.innerHTML = '';
+  rewards.forEach((reward, i) => {
+    let div = document.createElement('div');
+    div.className = 'hr-hour' + (i+1 === hourlyDay ? ' hr-current' : '');
+    let display = reward.type === 'gems'
+      ? `${reward.amount} 💎`
+      : `${formatNum(reward.amount)} 🪙`;
+    div.innerHTML = `<strong>Hour ${i+1}</strong><br>${display}`;
+
+    if (i+1 < hourlyDay) {
+      div.style.border = "2px solid #555";
+      div.style.opacity = "0.6";
+    }
+
+    calendar.appendChild(div);
+  });
+}
+
+// ==========================
+// Claim Button
+// ==========================
+document.getElementById('hrClaimBtn').addEventListener('click', () => {
+  if (!getLoggedInUser()) return;
+
+  syncHourlyStateFromStorage();
+
+  if (!isHourlyReady()) {
+    document.getElementById('hrMessage').textContent = '✅ Already claimed this hour!';
+    return;
+  }
+
+  const reward = getCurrentRewards()[hourlyDay - 1];
+  if (reward.type === 'gems') {
+    gems += reward.amount;
+    updateGemsUI();
+    floatReward(`+${reward.amount} 💎`);
+  } else {
+    gold += reward.amount;
+    showGold();
+    floatReward(`+${formatNum(reward.amount)} 🪙`);
+  }
+
+  lastClaimTime = Date.now();
+  hourlyDay++;
+  if (hourlyDay > 7) {
+    hourlyDay = 1;
+    rewardMultiplier = parseFloat((rewardMultiplier * 1.5).toFixed(2));
+  }
+  persistHourlyState();
+
+  startHourlyCountdown();
+  renderHourlyRewards();
+  if (typeof saveProgress === "function") saveProgress();
+});
+
+// ==========================
+// Animation
+// ==========================
+function floatReward(text) {
+  const card = document.querySelector('.hr-card');
+  const el = document.createElement('div');
+  el.className = 'hr-float';
+  el.textContent = text;
+  card.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+// ==========================
+// Open / Close
+// ==========================
+document.getElementById('hourlyRewardsBtn').addEventListener('click', () => {
+  if (!getLoggedInUser()) return;
+  syncHourlyStateFromStorage();
+  renderHourlyRewards();
+  document.getElementById('hourlyRewardsPopup').style.display = 'flex';
+});
+
+document.getElementById('hrCloseBtn').addEventListener('click', () => {
+  document.getElementById('hourlyRewardsPopup').style.display = 'none';
+});
+
+// ==========================
+// Init + Re-init Support
+// ==========================
+function initHourlyRewards() {
+  if (!getLoggedInUser()) return;
+
+  syncHourlyStateFromStorage();
+  renderHourlyRewards();
+
+  if (isHourlyReady()) {
+    document.getElementById('hourlyRewardsPopup').style.display = 'flex';
+  } else {
+    startHourlyCountdown();
+  }
+}
+
+// Initial load
+window.addEventListener("DOMContentLoaded", () => {
+  initHourlyRewards();
+
+  // Passive Inventory Watcher
+  setInterval(() => {
+    if (!getLoggedInUser()) return;
+    const strongest = strongestUpgradeCost();
+    if (strongest !== lastStrongest) {
+      lastStrongest = strongest;
+      renderHourlyRewards();
+    }
+  }, 500);
+
+  // ✅ Passive Hourly Timer Renderer (every 10s)
+  setInterval(() => {
+    if (!getLoggedInUser()) return;
+    syncHourlyStateFromStorage();
+    renderHourlyRewards();
+    startHourlyCountdown();
+  }, 10000);
+});
+
+// EVENT SEPTEMBER FUNCTION
+(function(){
+  let currentBanner = 0;
+  const track = document.querySelector("#eventBanner .banner-track");
+  const slides = track.children;
+  const total = slides.length;
+  const container = document.getElementById("eventBanner");
+  const leftArrow = document.querySelector("#eventBanner .banner-arrow.left");
+  const rightArrow = document.querySelector("#eventBanner .banner-arrow.right");
+
+  function updateBanner(){
+    const slideWidth = container.clientWidth;
+    Array.from(slides).forEach(slide => slide.style.width = slideWidth + "px");
+    track.style.transform = `translateX(-${currentBanner * slideWidth}px)`;
+  }
+
+  leftArrow.addEventListener("click", () => {
+    currentBanner = (currentBanner - 1 + total) % total;
+    updateBanner();
+  });
+
+  rightArrow.addEventListener("click", () => {
+    currentBanner = (currentBanner + 1) % total;
+    updateBanner();
+  });
+
+  setInterval(() => {
+    currentBanner = (currentBanner + 1) % total;
+    updateBanner();
+  }, 5000);
+
+  window.addEventListener("resize", updateBanner);
+  updateBanner(); // initial call
+
+  // 🔹 Hide/show arrows on scroll
+  window.addEventListener("scroll", () => {
+    if (window.scrollY > -10) { // adjust threshold if needed
+      leftArrow.style.opacity = "0";
+      rightArrow.style.opacity = "0";
+      leftArrow.style.pointerEvents = "none";
+      rightArrow.style.pointerEvents = "none";
+    } else {
+      leftArrow.style.opacity = "1";
+      rightArrow.style.opacity = "1";
+      leftArrow.style.pointerEvents = "auto";
+      rightArrow.style.pointerEvents = "auto";
+    }
+  });
+})();
+
+
+if (typeof formatNum !== "function") {
+  window.formatNum = n => Number(n || 0).toLocaleString();
+}
+
+// --- helpers ---
+function readHUDNumber(id, fallback = 0) {
+  const el = document.getElementById(id);
+  if (!el) return fallback;
+  // strip commas/anything non-numeric so "12,345" parses correctly
+  const raw = (el.dataset && el.dataset.raw) ? el.dataset.raw : el.textContent;
+  const num = Number(String(raw).replace(/[^\d.-]/g, ""));
+  return Number.isFinite(num) ? num : fallback;
+}
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+// --- display Groksy Balls everywhere (HUD + Event) ---
+function showGroksyBalls() {
+  const val = Number(window.groksyBalls || 0);
+  const pretty = formatNum(val);
+  setText("groksyBalls", pretty);     // HUD (if present)
+  setText("eventBallsValue", pretty); // Event wallet
+}
+
+// --- Event wallet sync (uses formatNum for all three) ---
+function syncEventWallet() {
+  const goldVal = readHUDNumber("gold", window.gold ?? 0);
+  const gemsVal = readHUDNumber("gems", window.gems ?? 0);
+  const ballsVal = Number(window.groksyBalls || 0);
+
+  setText("eventGoldValue", formatNum(goldVal));
+  setText("eventGemsValue", formatNum(gemsVal));
+  setText("eventBallsValue", formatNum(ballsVal));
+}
+
+(() => {
+  // --- constants
+  const QUESTS_PER_BLOCK = 4;
+  const QUEST_REFRESH_MINUTES = 30;
+  const MAX_DAILY_QUESTS = 12;
+
+  // --- storage bootstrap (resets daily)
+  const todayKey = new Date().toDateString();
+  let questData = {};
+  try { questData = JSON.parse(localStorage.getItem("dailyQuestData") || "{}"); } catch {}
+  if (questData.date !== todayKey) {
+    questData = { date: todayKey, completed: 0, quests: [], block: undefined };
+  }
+  window.dailyQuestData = questData;
+
+  // --- quest pool
+  const QUEST_POOL = [
+    { id:"kill20Intermediate", text:"⚔️ Kill 20 Intermediate enemies", type:"intermediate", target:20,    difficulty:"easy" },
+    { id:"kill10Advanced",     text:"⚔️ Kill 10 Advanced enemies",     type:"advanced",     target:10,    difficulty:"hard" },
+    { id:"kill10Master",       text:"⚔️ Kill 10 Master enemies",       type:"master",       target:10,    difficulty:"hard" },
+    { id:"roll1500",           text:"🎰 Roll the gacha 1500 times",     type:"rolls",        target:1500,  difficulty:"hard" },
+    { id:"upgradeUR10",        text:"🔼 Upgrade UR+ units 10 times",    type:"upgradeUR",    target:10,    difficulty:"hard" },
+    { id:"play10min",          text:"⏳ Play for 10 minutes",           type:"playTime",     target:600,   difficulty:"easy" },
+    { id:"play30min",          text:"⏳ Play for 30 minutes",           type:"playTime",     target:1800,  difficulty:"hard" },
+  ];
+
+  // --- utils
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function saveQuests(){
+    try { localStorage.setItem("dailyQuestData", JSON.stringify(window.dailyQuestData)); } catch {}
+  }
+  function ensureQuestsWrapInsideModal(){
+    // make sure quests live INSIDE the Event modal (under the wallet row)
+    const modal = document.getElementById("eventModal");
+    if (!modal) return;
+    let wrap = document.getElementById("questsWrap");
+    if (wrap && !modal.contains(wrap)) wrap.remove(); // if it somehow exists outside
+    if (!document.getElementById("questsWrap")){
+      const walletRow = modal.querySelector("#eventWalletRow") || modal.firstElementChild;
+      const div = document.createElement("div");
+      div.id = "questsWrap";
+      div.style.marginTop = "20px";
+      walletRow?.insertAdjacentElement("afterend", div);
+    }
+  }
+
+  // --- reward generator (easy/hard split, visible & fixed at quest creation)
+  function genQuestReward(q){
+    if (q.difficulty === "hard"){
+      return {
+        balls: randInt(50,100),     // harder → bigger balls
+        gems: Math.random()<0.5 ? randInt(100,200) : 0 // 50% chance
+      };
+    } else {
+      return {
+        balls: randInt(10,40),
+        gems: Math.random()<0.3 ? randInt(20,80) : 0    // 30% chance
+      };
+    }
+  }
+
+  // --- random quest pick
+  function pickRandomQuests(n){
+    const pool = [...QUEST_POOL];
+    const out = [];
+    for (let i=0;i<n;i++){
+      if (!pool.length) break;
+      const idx = Math.floor(Math.random()*pool.length);
+      const base = pool[idx];
+      out.push({
+        ...base,
+        progress: 0,
+        done: false,
+        reward: genQuestReward(base)
+      });
+      pool.splice(idx,1);
+    }
+    return out;
+  }
+
+  // --- refresh 4 quests every 30 minutes (until 12 completed today)
+  function ensureQuests(){
+    const qd = window.dailyQuestData;
+    if (qd.completed >= MAX_DAILY_QUESTS) return;
+    const block = Math.floor((Date.now() / 1000 / 60) / QUEST_REFRESH_MINUTES);
+    if (qd.block !== block || !Array.isArray(qd.quests) || qd.quests.length === 0) {
+      qd.block = block;
+      qd.quests = pickRandomQuests(QUESTS_PER_BLOCK);
+      saveQuests();
+      renderQuests();
+    }
+  }
+  setInterval(ensureQuests, 10000);
+  ensureQuests();
+
+  // --- main progress update
+  function updateQuestProgress(type, amount=1){
+    const qd = window.dailyQuestData;
+    if (qd.completed >= MAX_DAILY_QUESTS) return;
+
+    let changed = false;
+    qd.quests.forEach(q=>{
+      if (q.type === type && !q.done){
+        q.progress += amount;
+        if (q.progress >= q.target){
+          q.progress = q.target;
+          q.done = true;
+          grantQuestReward(q);
+          qd.completed++;
+        }
+        changed = true;
+      }
+    });
+    if (changed){
+      saveQuests();
+      renderQuests();
+    }
+  }
+
+  // --- grant rewards
+  function grantQuestReward(q){
+    const balls = Number(q.reward?.balls || 0);
+    const gemsReward = Number(q.reward?.gems || 0);
+
+    window.groksyBalls = Number(window.groksyBalls||0) + balls;
+    if (gemsReward>0) window.gems = Number(window.gems||0) + gemsReward;
+
+    if (typeof showGroksyBalls === "function") showGroksyBalls();
+    if (typeof updateGemsUI === "function") updateGemsUI();
+    if (typeof saveProgress === "function") saveProgress();
+
+    const msg = `✅ Quest complete! +${(typeof formatNum==="function"?formatNum(balls):balls)} 🏐` +
+                (gemsReward ? ` and +${(typeof formatNum==="function"?formatNum(gemsReward):gemsReward)}💎` : '');
+    if (typeof flashRates === "function") flashRates(msg);
+  }
+
+  // --- skip (does NOT count toward daily 12)
+  function skipQuest(qid){
+    const qd = window.dailyQuestData;
+    const q = qd.quests.find(x=>x.id===qid);
+    if (!q) return;
+
+    const cost = q.difficulty==="hard" ? 150 : 40;
+    if (Number(window.gems||0) < cost){
+      if (typeof flashRates==="function") flashRates("❌ Not enough gems to skip this quest.");
+      return;
+    }
+    window.gems = Number(window.gems||0) - cost;
+    if (typeof updateGemsUI==="function") updateGemsUI();
+    if (typeof saveProgress==="function") saveProgress();
+
+    const idx = qd.quests.findIndex(x=>x.id===qid);
+    if (idx>=0){
+      const [newQ] = pickRandomQuests(1);
+      qd.quests[idx] = {...newQ, progress:0, done:false};
+      saveQuests();
+      renderQuests();
+    }
+  }
+  window.skipQuest = skipQuest; // expose for inline buttons (safe)
+
+  // --- renderer (inside modal)
+  function renderQuests(){
+    ensureQuestsWrapInsideModal();
+    const wrap = document.getElementById("questsWrap");
+    if (!wrap) return;
+    const qd = window.dailyQuestData;
+
+    if (qd.completed >= MAX_DAILY_QUESTS){
+      wrap.innerHTML = `<h2 style="text-align:center; color:#ffd56b; font-size:22px;">
+        ✅ Done today’s quests. Come back tomorrow!
+      </h2>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <h2 style="text-align:center; font-size:26px; color:#ffd56b; text-shadow:0 0 10px #ff0080;">
+        🌟 Groks's Dynasty of Specialz Quests 🌟
+      </h2>
+      <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:20px;">
+        ${qd.quests.map(q=>{
+          const pct = Math.min(100, Math.floor((q.progress/q.target)*100));
+          const rewardBalls = q.reward?.balls ?? 0;
+          const rewardGems  = q.reward?.gems ?? 0;
+          return `
+            <div style="background:#2a163f; padding:12px; border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.6); font-size:14px; color:white;">
+              <div style="font-weight:bold; margin-bottom:6px;">${q.text}</div>
+              <div style="height:10px; background:#333; border-radius:6px; overflow:hidden; margin-bottom:4px;">
+                <div style="width:${pct}%; height:100%; background:#ff6bdf;"></div>
+              </div>
+              <div>${q.progress}/${q.target} ${q.done?"✅ Done":""}</div>
+              <div style="margin-top:6px; font-size:12px; color:#ffd56b;">
+                Reward: 🏐 ${(typeof formatNum==="function"?formatNum(rewardBalls):rewardBalls)}${rewardGems?` + 💎${(typeof formatNum==="function"?formatNum(rewardGems):rewardGems)}`:""}
+              </div>
+              ${!q.done ? `<button onclick="skipQuest('${q.id}')" 
+                style="margin-top:8px; padding:4px 8px; border:none; border-radius:6px; background:#ff5a7a; color:white; cursor:pointer;">
+                Skip (${q.difficulty==="hard"?150:40}💎)
+              </button>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  // --- public hooks used by your game
+  window.onEnemyKilled = function(type){
+    const t = String(type||"").toLowerCase();
+    if (t==="intermediate") updateQuestProgress("intermediate");
+    if (t==="advanced")     updateQuestProgress("advanced");
+    if (t==="master")       updateQuestProgress("master");
+  };
+  window.onRolls = function(count){ updateQuestProgress("rolls", Number(count||1)); };
+  window.onUpgrade = function(rarity){
+    const r = String(rarity||"").toUpperCase();
+    if (r.startsWith("UR")) updateQuestProgress("upgradeUR");
+  };
+
+  // --- patch pull() to count rolls (waits until pull exists)
+  function tryPatchPull(){
+    if (window.__patchedPull) return true;
+    if (typeof window.pull === "function"){
+      const original = window.pull;
+      function patched(times, skipAnim){
+        const t = Number(times||1);
+        const res = original.apply(this, arguments);
+        try { window.onRolls(t); } catch {}
+        return res;
+      }
+      patched.__questPatched = true;
+      window.pull = patched;
+      window.__patchedPull = true;
+      return true;
+    }
+    return false;
+  }
+  if (!tryPatchPull()){
+    const pullWaiter = setInterval(() => { if (tryPatchPull()) clearInterval(pullWaiter); }, 300);
+  }
+
+  // --- OPTIONAL: try to hook common battle-finish functions automatically
+  function tryPatchBattleWin(){
+    const candidates = ["handleBattleWin","finishBattle","onBattleWin"];
+    for (const name of candidates){
+      const fn = window[name];
+      if (typeof fn === "function" && !fn.__questPatched){
+        const patched = function(...args){
+          const ret = fn.apply(this, args);
+          try {
+            // Try to infer difficulty from args[0] or this.difficulty
+            const diff = (args && args.length ? String(args[0]) : String(this?.difficulty||"")).toLowerCase();
+            if (diff.includes("intermediate")) window.onEnemyKilled("Intermediate");
+            if (diff.includes("advanced"))     window.onEnemyKilled("Advanced");
+            if (diff.includes("master"))       window.onEnemyKilled("Master");
+          } catch {}
+          return ret;
+        };
+        patched.__questPatched = true;
+        window[name] = patched;
+      }
+    }
+  }
+  tryPatchBattleWin();
+  const bwWaiter = setInterval(tryPatchBattleWin, 1000); // harmless if none exist
+
+  // --- playtime tick for playTime quests
+  setInterval(()=> updateQuestProgress("playTime",1), 1000);
+
+  // --- render when modal opens, and at start
+  document.getElementById("openEventMenu")?.addEventListener("click", () => {
+    ensureQuestsWrapInsideModal();
+    renderQuests();
+    try { if (typeof syncEventWallet==="function") syncEventWallet(); } catch {}
+  });
+  document.getElementById("closeEventMenu")?.addEventListener("click", () => {
+    // nothing special needed
+  });
+
+  // also render once on boot (will silently do nothing if modal not in DOM yet)
+  ensureQuestsWrapInsideModal();
+  renderQuests();
+})();
+
+// --- open/close wiring ---
+document.getElementById("openEventMenu")?.addEventListener("click", () => {
+  const m = document.getElementById("eventModal");
+  if (m) m.style.display = "flex";
+  syncEventWallet();
+});
+document.getElementById("closeEventMenu")?.addEventListener("click", () => {
+  const m = document.getElementById("eventModal");
+  if (m) m.style.display = "none";
+});
+
+// --- keep event wallet in sync whenever gold/gems UI updates ---
+(function hookEventWalletMirrors(){
+  if (window.__eventWalletHooked) return;
+  window.__eventWalletHooked = true;
+
+  const prevGoldUI = window.updateGoldUI || function(){};
+  window.updateGoldUI = function(){
+    prevGoldUI();
+    syncEventWallet();
+  };
+
+  const prevGemsUI = window.updateGemsUI || function(){};
+  window.updateGemsUI = function(){
+    prevGemsUI();
+    syncEventWallet();
+  };
+})();
+
+
+/* ======================================================================================
+   ULTIMATE+ GACHA — MAIN SCRIPT
+   - Enemies are always randomly generated (never from player's inventory).
+   - Difficulty scales enemy levels aggressively.
+   - Progression has been made harder: dupes required, upgrade costs increased, power grows slower.
+   - SECRET rarity (SEC) added and visually distinct.
+   - All numbers shown with comma grouping.
+   ====================================================================================== */
+
+/* =========================
+   CONFIG / DATA
+   ========================= */
+
+/* Rarities — the chance numbers are intentionally lower for higher rarities.
+   Changed from your earlier file to push rarer units further down the curve.
+   These should sum approximately to 100 (floating point rounding allowed).
+*/
+const RARITIES = [
+  { key:'C',    name:'Common',      chance:59.77000, sell:20,     base:84 },
+  { key:'N',    name:'Normal',      chance:17.20000, sell:35,     base:156 },
+  { key:'R',    name:'Rare',        chance:8.90000,  sell:60,     base:373 },
+  { key:'SR',   name:'Super Rare',  chance:4.12000,  sell:120,    base:1644 },
+  { key:'SSR',  name:'Super Super Rare', chance:5.68000, sell:160, base:4925 },
+  { key:'UR',   name:'Ultra Rare',  chance:2.51000,  sell:220,    base:15295 },
+  { key:'LEG',  name:'Legendary',   chance:1.03940,  sell:1500,   base:42595 },
+  { key:'MYTH', name:'Mythic',      chance:0.25000,  sell:2600,   base:228712 },   // fixed
+  { key:'ANC',  name:'Ancient',     chance:0.09000,  sell:4600,   base:2001221 },  // fixed
+  { key:'COS',  name:'Cosmic',      chance:0.04000,  sell:94200,  base:25815642 }, // fixed
+  { key:'SEC',  name:'SECRET',      chance:0.00050,  sell:599999, base:295203910 },// fixed
+  { key:'GOD',  name:'GOD',         chance:0.00005,  sell:8599999,base:7777777777 } // fixed
+];
+
+/* Unit types for battles (rock-paper-scissors) */
+const UNIT_TYPES = ['Melee','Ranged','Magic','Fire'];
+
+/* Expanded name pools (large sets so the page grows in lines; also more variety when generating enemies) */
+const NAMES = {
+
+  C: [
+    'Wooden Club',
+    'Stone Pebble',
+    'Iron Scrap',
+    'Nail Fighter',
+    'Timber Soldier',
+    'Scrap Thrower',
+    'Worn Guard',
+    'Dull Rock',
+    'Cloth Warrior',
+    'Comb Knight',
+    'Paperball thrower',
+    'Karuna',
+    'Mr ops',
+    'Tiny Alchemist',
+    'Broken Mercenary',
+    'Loose Rogue',
+    'Hollow Bead Monk',
+    'Bandaged Fighter',
+    'Flat Spoon Cook',
+    'Ribbon Archer'
+  ],
+
+  N: [
+    'Village Spear','Leather Cap','Noven Benaddict','Field Knife','Wicker Shield','Rusty Dagger','Hollow Cloak','Training Bow',
+    'Peasant Sling','Midget','Tavern Fork','Brass Targe','Peasant','Traveler\'s Hat','Reinforced Clamp'
+  ],
+  R: [
+    'Silver Rapier','Calvin','Julian','Runed Dagger','Steel Mail','Falcon Crossbow','Sable Wand','Gleam Shield',
+    'Bronze Pike','Stone axe','Batter','Whisper Blade'
+  ],
+  SR: [
+    'Stormbrand','Brandon','Abyss Buckler','Radid','Frostwhip','Marleny','Sunspear','Shadowmantle','Cactus Shielder'
+  ],
+  SSR: [
+    'Toto Targian','Popo Septi','Azure Halberd','Phantom Harp','Ava wandi','Amber Scepter','Void Chalice','Gamer'
+  ],
+  UR: [
+    'Yanto','Celestial Katana','Dante','Akhtar','Chrono Edge','Aether Lance','Soulbinder Corset'
+  ],
+  LEG: [
+    'Rafi','Noven','Shield Bearer','Jeremy','Jordan','Thunderspine','Celestine Robe','Lionheart Plate'
+  ],
+  MYTH: [
+    'Alu','AIMAR','Kalvin','Jessen','William','Eidolon Mirror','Astral Sigil'
+  ],
+  ANC: [
+    'John','Elder Aegis','Rift Anchor','Obsidian Heart','Worldbinder Core','Ur-Forger'
+  ],
+  COS: [
+    'Mikha','Nova Bloom','Endang','Infinity Loom','Singularity Key','Dhito','Lucas'
+  ],
+  SEC: [
+    'Red Eclipse','Random Korean Guy','GroksnfpAF','Rhazell','Sanguine Shard','Ashen Aegis'
+  ],
+  GOD: [
+    'Marlenyanto'
+  ]
+};
+
+/* Special (featured) units available via pulls.
+   Casnob is *not* here — user requested the Casnob code should give gold only and be one-time.
+*/
+const SPECIAL_UNITS = [
+  { name: "Cascas", rarityKey: "UR" },
+  { name: "Adryano", rarityKey: "LEG" },
+  { name: "Alden", rarityKey: "MYTH" }
+];
+
+function getTierGoldMultiplier(tier) {
+  switch (tier) {
+    case "C":   return 1;    // Common
+    case "N":   return 1.05;    // Normal
+    case "R":   return 1.08;    // Rare
+    case "SR":  return 1.1;    // Super Rare
+    case "SSR": return 1.15;    // Ultra Rare
+    case "UR":  return 1.25;    // Ultimate Rare
+    case "LEG": return 1.4;   // Legendary
+    case "MYTH":return 1.8;   // Mythic
+    case "ANC": return 2.5;   // Ancient
+    case "COS": return 3.5;   // Cosmic
+    case "SEC": return 5;  // Secret
+    case "GOD": return 7;  // God
+    default:    return 1.0;
+  }
+}
+
+
+/* Battle difficulties — reward ranges and enemy tiers.
+   We set level multipliers and separate explicit level ranges to make enemies stronger on higher stages.
+*/
+const BATTLE_DIFFICULTIES = {
+  beginner: {
+    get minGold() { return 200 * goldMultiplier; },
+    get maxGold() { return 260 * goldMultiplier; },
+    enemyTiers: ["C"],
+    levelRange: [1, 7],
+    levelMult: 0.8
+  },
+  amateur: {
+    get minGold() { return 600 * goldMultiplier; },
+    get maxGold() { return 750 * goldMultiplier; },
+    enemyTiers: ["N"],
+    levelRange: [10, 19],
+    levelMult: 1.0
+  },
+  adequate: {
+    get minGold() { return 2_000 * goldMultiplier; },
+    get maxGold() { return 2_500 * goldMultiplier; },
+    enemyTiers: ["R","SR"],
+    levelRange: [20, 30],
+    levelMult: 1.25
+  },
+  intermediate: {
+    get minGold() { return 7_000 * goldMultiplier; },
+    get maxGold() { return 9_000 * goldMultiplier; },
+    enemyTiers: ["SSR"],
+    levelRange: [35,45],
+    levelMult: 1.5
+  },
+
+  advanced: {
+    get minGold() { return 21_000 * goldMultiplier; },
+    get maxGold() { return 25_000 * goldMultiplier; },
+    enemyTiers: ["UR"],
+    levelRange: [50, 60],
+    levelMult: 1.55
+  },
+  expert: {
+    get minGold() { return 72_000 * goldMultiplier; },
+    get maxGold() { return 75_000 * goldMultiplier; },
+    enemyTiers: ["UR","LEG"],
+    levelRange: [70, 80],
+    levelMult: 1.6
+  },
+
+  master: {
+    get minGold() { return 180_000 * goldMultiplier; },
+    get maxGold() { return 190_000 * goldMultiplier; },
+    enemyTiers: ["LEG","MYTH"],
+    levelRange: [85, 95],
+    levelMult: 1.65
+  },
+  pro: {
+    get minGold() { return 400_000 * goldMultiplier; },
+    get maxGold() { return 500_000 * goldMultiplier; },
+    enemyTiers: ["ANC"],
+    levelRange: [115, 125],
+    levelMult: 1.7
+  },
+
+  champion: {
+    get minGold() { return 1_400_000 * goldMultiplier; },
+    get maxGold() { return 1_800_000 * goldMultiplier; },
+    enemyTiers: ["ANC"],
+    levelRange: [160, 190],
+    levelMult: 1.85
+  },
+  godly: {
+    get minGold() { return 5_000_000 * goldMultiplier; },
+    get maxGold() { return 7_000_000 * goldMultiplier; },
+    enemyTiers: ["COS"],
+    levelRange: [200, 210],
+    levelMult: 2
+  },
+  ascended: {
+    get minGold() { return 20_000_000 * goldMultiplier; },
+    get maxGold() { return 21_000_000 * goldMultiplier; },
+    enemyTiers: ["SEC"],
+    levelRange: [240, 255],
+    levelMult: 3.5
+  },
+  primgod: {
+    get minGold() { return 77_000_000 * goldMultiplier; },
+    get maxGold() { return 177_000_000 * goldMultiplier; },
+    enemyTiers: ["SEC","GOD"],
+    levelRange: [300, 320],
+    levelMult: 7.77
+  }
+};
+
+/* =========================
+   CONSTANTS & BALANCING (HARSHER PROGRESSION)
+   ========================= */
+
+/* Pull cost — slightly increased to slow accumulation of gold */
+const PULL_COST = 150;  // cost per single pull (affects ×10 and ×100)
+const SPECIAL_PULL_CHANCE = 0.01; // 1% chance to override with a special unit
+const COSMIC_PITY_THRESHOLD = 6000; // guarantee an Ancient at this many pulls without ANC
+const SAVE_KEY = 'gacha-save-v4';
+const CASNOB_KEY = 'casnobOwned-v1';
+
+const rarityGrowthRateRanges = {
+  "C":   [1, 1.2],
+  "N":   [1, 1.2],
+  "R":   [1, 1.2],
+  "SR":  [1, 1.2],
+  "SSR": [1, 1.25],
+  "UR":  [1, 1.28],
+  "LEG": [1, 1.2],
+  "MYTH": [1, 1.24],
+  "ANC": [1, 1.25],
+  "COS": [1, 1.24],
+  "SEC": [1, 1.2],
+  "GOD": [1, 1.24]
+};
+
+const rarityBaseCosts = {
+  "C":   50,
+  "N":   100,
+  "R":   300,
+  "SR":  800,
+  "SSR": 1900,
+  "UR":  4000,
+  "LEG": 10000,
+  "MYTH": 40000,
+  "ANC": 100000,
+  "COS": 450000,
+  "SEC": 670000,
+  "GOD": 1000000
+};
+
+function rollGrowthRate(rarityKey) {
+  const range = rarityGrowthRateRanges[rarityKey] || [1.1, 1.2];
+  return +(Math.random() * (range[1] - range[0]) + range[0]).toFixed(4);
+}
+
+function createUnit(rarityKey, name, type) {
+  const growthRate = rollGrowthRate(rarityKey); // random per unit
+
+  return {
+    name: name || "Unknown Unit",
+    rarityKey,
+    type: type || "Unknown",
+    level: 0,
+    count: 1,
+    special: false,
+    power: powerAt(rarityKey, 0),
+    growthRate // keep exact casing
+  };
+}
+
+/* Upgrade cost using the unit’s own growthRate */
+function upgradeCostGold(rarityKey, level, growthRate) {
+  const fixedRates = {
+    "MYTH": 1.05,
+    "ANC":  1.055,
+    "COS":  1.06,
+    "SEC":  1.065,
+    "GOD":  1.07
+  };
+
+  const baseCost = rarityBaseCosts[rarityKey] || 100;
+  return Math.floor(baseCost * Math.pow(growthRate, level));
+}
+
+/* Power growth slowed slightly so upgrades are meaningful but require investment */
+function powerAt(rarityKey, level) {
+  const r = rarityByKey(rarityKey);
+
+const growthRates = {
+  "C":   1.025,  // Common: weak scaling
+  "N":   1.027,  // Normal
+  "R":   1.03,  // Rare
+  "SR":  1.037,  // Super Rare
+  "SSR": 1.042,  // Ultra Rare
+  "UR":  1.05,  // Ultimate Rare
+  "LEG": 1.058,   // Legendary
+  "MYTH":1.067,  // Mythic
+  "ANC": 1.078,  // Ancient
+  "COS": 1.085,   // Cosmic
+  "SEC": 1.088,  // Secret
+  "GOD": 1.095    // God
+};
+
+  const growth = growthRates[rarityKey] || 1.05;
+  return Math.floor((r.base * 1) * Math.pow(growth, Math.max(0, level - 1)));
+}
+
+function powerAtEnemy(rarityKey, level) {
+  const r = rarityByKey(rarityKey);
+
+  // Much flatter enemy growth multipliers
+  const enemyGrowthRates = {
+    "C":   1.005,   // Common
+    "N":   1.022,  // Normal
+    "R":   1.02,  // Rare
+    "SR":  1.03,  // Super Rare
+    "SSR": 1.04,  // Ultra Rare
+    "UR":  1.055,   // Ultimate Rare
+    "LEG": 1.06,  // Legendary
+    "MYTH":1.065,  // Mythic
+    "ANC": 1.07,  // Ancient
+    "COS": 1.067,  // Cosmic
+    "SEC": 1.061,   // Secret
+    "GOD": 1.058   // God — only slightly stronger
+  };
+
+  const growth = enemyGrowthRates[rarityKey] || 1.015;
+  return Math.floor((r.base || 1) * Math.pow(growth, Math.max(0, level - 1)));
+}
+
+
+/* =========================
+   STATE & DOM REFERENCES
+   ========================= */
+const resultsEl = document.getElementById('results');
+const goldEl = document.getElementById('gold');
+const unitCountEl = document.getElementById('unitCount');
+const invBody = document.getElementById('invBody');
+const autoToggle = document.getElementById('autoToggle');
+const ratesEl = document.getElementById('rates');
+const totalPullsEl = document.getElementById('totalPulls');
+const pityCountEl = document.getElementById('pityCount');
+const battleDifficultyEl = document.getElementById('battleDifficulty');
+const openBattleBtn = document.getElementById('openBattle');
+
+let gold = 5000;  
+let gems = 0;         
+let totalPulls = 0;
+let pullsSinceCosmic = 0;
+const inventory = new Map(); // key -> {name, rarityKey, count, level, power, special, type, growthRate}
+
+/* =========================
+   HELPERS: small libs & utilities
+   ========================= */
+function formatNum(n){ return Number(n).toLocaleString(); }
+function rarityByKey(k){ 
+  return RARITIES.find(r => r.key === k); 
+}
+
+
+function pickRarity(){
+  const adjusted = getAdjustedRarities(); // use adjusted if luck active
+  const total = adjusted.reduce((s, r) => s + (Number(r.chance) || 0), 0);
+  if (total <= 0) return adjusted[0]; // safety fallback
+
+  let roll = Math.random() * total;
+  let acc = 0;
+  for (const r of adjusted) {
+    acc += (Number(r.chance) || 0);
+    if (roll < acc) return r;
+  }
+  return adjusted[adjusted.length - 1];
+}
+
+function randomName(key){
+  const list = NAMES[key] || ['Nameless Relic'];
+  return list[Math.floor(Math.random()*list.length)];
+}
+function unitKey(name,key){ return `${name}__${key}`; }
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1)) + min; }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+/* =========================
+   CASNOB ONE-TIME CODE
+   ========================= */
+function getCasnobOwned(){ return localStorage.getItem(CASNOB_KEY) === '1'; }
+function setCasnobOwned(){ localStorage.setItem(CASNOB_KEY, '1'); }
+
+/* emoji helper */
+function unitEmoji(rarityKey, name, type){
+  if (name === 'Casnob') return '🛡️';
+  if (name === 'Cascas') return '🦾';
+  if (name === 'Adryano') return '🦸‍♂️';
+  if (name === 'Alden') return '🦸‍♀️';
+  if (type === 'Melee') return '⚔️';
+  if (type === 'Ranged') return '🏹';
+  if (type === 'Magic') return '🔮';
+  switch(rarityKey){
+    case 'C': return '🪨';
+    case 'N': return '🗡️';
+    case 'R': return '🛡️';
+    case 'SR': return '⚡';
+    case 'SSR': return '🔥';
+    case 'UR': return '🌈';
+    case 'LEG': return '👑';
+    case 'MYTH': return '🌌';
+    case 'ANC': return '🦄';
+    case 'COS': return '✨';
+    case 'SEC': return '🔺';
+    default: return '❓';
+  }
+}
+
+function showGold() { 
+  goldEl.textContent = formatNum(gold); 
+  setPullButtonsEnabled(true);
+  refreshUpgradeButtons();
+}
+
+function flashRates(msg) {
+  const original = ratesEl.textContent;
+
+  ratesEl.textContent = msg;
+  ratesEl.style.color = '#ffd98a';
+
+  setTimeout(() => {
+    updateRatesUI();
+    ratesEl.style.color = '';
+  }, 2500);
+}
+
+/* enable/disable pull buttons depending on gold & enabled flag */
+function setPullButtonsEnabled(enabled) {
+  document.querySelectorAll('.pull-btn').forEach(btn => {
+    const times = Number(btn.dataset.times || 1);
+    const cost = PULL_COSTS[times] || (150 * times);
+    btn.disabled = !enabled || gold < cost;
+    btn.title = `${times} pulls cost ${formatNum(cost)} gold`;
+  });
+}
+
+// call once during init if you want exact-100 normalization
+function normalizeRarityPercentages() {
+  const total = RARITIES.reduce((s, r) => s + (Number(r.chance) || 0), 0);
+  if (total <= 0) return;
+  for (const r of RARITIES) r.chance = (r.chance / total) * 100;
+}
+
+function confettiPresetForRarity(rarityKey, escalate = false) {
+  const basePresets = {
+    SSR: { colors: ['#ffd56b', '#9b87f5', '#caa3ff', '#a278ff'], count: 2 },
+    UR:  { colors: ['#ff8ab2', '#ffd56b', '#9b87f5', '#7cf3ff', '#a8ffcf'], count: 5 },
+    LEG: { colors: ['#ffb020', '#ffa86b', '#ffd56b', '#ff8a00'], count: 10 },
+    MYTH:{ colors: ['#ff4ecd', '#7cf3ff', '#00ffd1', '#ff7ad9'], count: 20 },
+    ANC: { colors: ['#4eff5f', '#7cff4e', '#ffd56b', '#00d084'], count: 50 },
+    COS: { colors: ['#00e5ff', '#7a00ff', '#bda7ff', '#ffffff'], count: 100 },
+    SEC: { colors: ['#6b0000', '#0b0000', '#ff3355', '#ff6688'], count: 250 },
+    GOD: { colors: ['#ffea00', '#ffd500', '#ffcc00', '#ffffff'], count: 400 }
+  };
+
+  const base = basePresets[rarityKey] || { colors: ['#ffffff'], count: 40 };
+
+  const bump = escalate ? 1.4 : 1.0;
+  const durationMs = escalate ? 2000 : 1400;
+  const spread = escalate ? 1.25 : 1.0;
+
+  return {
+    colors: base.colors,
+    count: Math.floor(base.count * bump),
+    gravity: 0.11,
+    spread,
+    durationMs
+  };
+}
+
+/* =========================
+   PERSISTENCE: save/load/wipe
+   ========================= */
+function saveProgress(){
+  try {
+    const inv = Array.from(inventory.entries());
+    const payload = {
+      gold,
+      gems,
+      groksyBalls: window.groksyBalls ?? 0, // ✅ save balls too
+      inv,
+      totalPulls,
+      pullsSinceCosmic,
+      casnobOwned: getCasnobOwned()
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    flashRates("Saved progress.");
+  } catch(e){
+    console.error("Save failed", e);
+    flashRates("Save failed (localStorage).");
+  }
+}
+
+let flashLock = false; // prevents overwrites while flashing
+
+function flashRates(msg) {
+  flashLock = true;
+
+  ratesEl.textContent = msg;
+  ratesEl.style.color = '#ffd98a';
+
+  setTimeout(() => {
+    flashLock = false;
+    updateRatesUI(); // restore after unlock
+    ratesEl.style.color = '';
+  }, 2500);
+}
+
+
+function loadProgress() {
+  const s = localStorage.getItem(SAVE_KEY);
+  if (!s) return;
+
+  try {
+    const obj = JSON.parse(s);
+    gold = obj.gold ?? gold;
+    gems = obj.gems ?? gems;
+    window.groksyBalls = obj.groksyBalls ?? window.groksyBalls ?? 0; // ✅ restore balls
+    totalPulls = obj.totalPulls ?? totalPulls;
+    pullsSinceCosmic = obj.pullsSinceCosmic ?? pullsSinceCosmic;
+
+    inventory.clear();
+    for (const [k, v] of (obj.inv || [])) {
+      inventory.set(k, {
+        name: v.name,
+        rarityKey: v.rarityKey,
+        count: v.count,
+        level: v.level,
+        power: powerAt(v.rarityKey, v.level),
+        special: !!v.special,
+        type: v.type || UNIT_TYPES[Math.floor(Math.random() * UNIT_TYPES.length)],
+        growthRate: typeof v.growthRate === "number" && v.growthRate > 1
+          ? v.growthRate
+          : rollGrowthRate(v.rarityKey)
+      });
+    }
+
+    ensureSpecialUnits();
+
+    if (typeof gold !== "number") gold = 0;
+    if (typeof gems !== "number") gems = 0;
+    if (typeof window.groksyBalls !== "number") window.groksyBalls = 0; // ✅ safety
+    if (!window.inventory) window.inventory = new Map();
+    if (typeof totalPulls !== "number") totalPulls = 0;
+    if (typeof pullsSinceCosmic !== "number") pullsSinceCosmic = 0;
+
+    if (!window.discoveredUnits) window.discoveredUnits = {};
+    window.discoveredUnits = ensureDiscoveredShape(window.discoveredUnits);
+
+    updateGemsUI();
+    showGroksyBalls(); // ✅ refresh Groksy ball display
+    if (obj.casnobOwned) setCasnobOwned();
+    flashRates("Loaded progress.");
+  } catch (e) {
+    console.error("Load failed", e);
+    flashRates("Load failed (corrupt save).");
+  }
+}
+
+function addOrDupeUnit(name, rarityKey, type = null) {
+  const key = unitKey(name, rarityKey);
+  const isSpecial = !!SPECIAL_UNITS.find(s => s.name === name && s.rarityKey === rarityKey);
+
+  if (!inventory.has(key)) {
+    const assignedType = type || UNIT_TYPES[Math.floor(Math.random() * UNIT_TYPES.length)];
+    inventory.set(key, {
+      name,
+      rarityKey,
+      count: 1,
+      level: 1,
+      power: powerAt(rarityKey, 1),
+      special: isSpecial,
+      type: assignedType,
+      growthRate: rollGrowthRate(rarityKey)
+    });
+
+    if (typeof recordDiscovery === "function") {
+      recordDiscovery(name, rarityKey);
+    } else if (typeof addToIndex === "function") {
+      addToIndex(name, rarityKey);
+    }
+
+    return { key, isNew: true };
+  } else {
+    const e = inventory.get(key);
+    e.count++;
+    if (autoToggle.checked) tryAutoUpgradeWithDupes(e);
+    return { key, isNew: false };
+  }
+}
+
+function wipeAll() {
+  const keys = [
+    SAVE_KEY,
+    CASNOB_KEY,
+    "storeItemsState",
+    "discoveredUnits",
+    "claimedIndexRewards",
+    "quests",
+    "questMultiplier",
+    "dailyQuestData",
+    "groksyBalls"
+  ];
+
+  try {
+    keys.forEach(k => localStorage.removeItem(k));
+  } catch (e) {
+    console.error("Failed to wipe game storage", e);
+  }
+
+  location.reload();
+}
+
+/* ensure specials remain flagged after loading */
+function ensureSpecialUnits(){
+  for (const [k,e] of inventory){
+    if (SPECIAL_UNITS.some(s => s.name === e.name && s.rarityKey === e.rarityKey)) e.special = true;
+  }
+}
+
+/* =========================
+   PULL SYSTEM (pity, specials, secret, casnob handling)
+   ========================= */
+
+/* choose a special unit (not Casnob) */
+function pickSpecialUnit(){
+  const list = SPECIAL_UNITS.slice();
+  if (list.length === 0) return null;
+  return list[Math.floor(Math.random()*list.length)];
+}
+
+/* =========================
+   SKIP / ANIMATION STATE (NEW)
+   - isAnimatingPull: indicates a pull animation is currently running.
+   - animateTimeouts: holds timeouts used by animatePullResults so Skip can cancel them.
+   - lastAnimatedCards: stores the last set of generated card DOM nodes to render instantly on skip.
+   - pendingFinalize: reference to the finalize callback to call when skipping.
+*/
+let isAnimatingPull = false;
+let animateTimeouts = [];            // array of timeout IDs created during animatePullResults
+let lastAnimatedCards = null;        // reference to cards for instant rendering on skip
+let pendingFinalize = null;
+
+/* Perform pulls (times). This function:
+   - enforces cost
+   - handles Cosmic pity
+   - respects special unit chance
+   - ensures Casnob is *not* created by pulls (Casnob only via code for gold)
+   - supports skipAnim for immediate display when initiating a pull without animations
+*/
+  const PULL_COSTS = { 
+  1: 150, 
+  10: 3500, 
+  100: 55000, 
+  500: 750000 
+};
+function pull(times = 1, skipAnim = false) {
+
+  const totalCost = PULL_COSTS[times] || (150 * times);
+
+  if (gold < totalCost) {
+    flashRates(`Not enough gold for ${times} pulls.`);
+    setPullButtonsEnabled(true);
+    return;
+  }
+
+  gold -= totalCost;
+  showGold();
+  setPullButtonsEnabled(false);
+
+  const cards = [];
+
+  for (let i = 0; i < times; i++) {
+    totalPulls++;
+    pullsSinceCosmic++;
+
+    let forcedCosmic = false;
+    if (pullsSinceCosmic >= COSMIC_PITY_THRESHOLD) forcedCosmic = true;
+
+    let chosenRarity = getRandomRarity();
+    let name = null;
+
+    if (!forcedCosmic && Math.random() < SPECIAL_PULL_CHANCE) {
+      const s = pickSpecialUnit();
+      if (s) {
+        chosenRarity = rarityByKey(s.rarityKey);
+        name = s.name;
+      }
+    }
+
+    if (!name) {
+      if (forcedCosmic) {
+        const ancSpecials = SPECIAL_UNITS.filter(s => s.rarityKey === 'ANC');
+        if (ancSpecials.length > 0) {
+          const s = ancSpecials[Math.floor(Math.random() * ancSpecials.length)];
+          chosenRarity = rarityByKey(s.rarityKey);
+          name = s.name;
+        } else {
+          chosenRarity = rarityByKey('COS');
+          name = randomName('COS');
+        }
+        pullsSinceCosmic = 0;
+      } else {
+        chosenRarity = pickRarity();
+        name = randomName(chosenRarity.key);
+        if (chosenRarity.key === 'COS') pullsSinceCosmic = 0;
+      }
+    }
+
+    const type = UNIT_TYPES[Math.floor(Math.random() * UNIT_TYPES.length)];
+    const { isNew } = addOrDupeUnit(name, chosenRarity.key, type);
+    cards.push(renderResultCard(name, chosenRarity.key, isNew));
+  }
+
+  const finalize = () => {
+    ensureSpecialUnits();
+    updateInventoryUI();
+    setPullButtonsEnabled(true);
+    saveProgress();
+    pendingFinalize = null;
+    lastAnimatedCards = null;
+  };
+
+  const instant = skipAnim || times >= 601;
+
+  if (instant) {
+    resultsEl.innerHTML = '';
+    for (const c of cards) resultsEl.prepend(c);
+    finalize();
+  } else {
+    animatePullResults(cards, finalize);
+  }
+
+  totalPullsEl.textContent = formatNum(totalPulls);
+  pityCountEl.textContent = formatNum(pullsSinceCosmic);
+  onRolls(times);
+}
+
+/* getRandomRarity uses RARITIES cumulative */
+function getRandomRarity() {
+  let adjusted = getAdjustedRarities(); 
+  let roll = Math.random() * 100;
+  let cumulative = 0;
+
+  for (let r of adjusted) {
+    cumulative += r.chance;
+    if (roll < cumulative) {
+      return r;
+    }
+  }
+  return adjusted[adjusted.length - 1];
+}
+/* render a single result card (used by pull) */
+function renderResultCard(name, rarityKey, isNew){
+  const d = document.createElement('div');
+  const invKey = unitKey(name, rarityKey);
+  const type = inventory.get(invKey)?.type || UNIT_TYPES[Math.floor(Math.random()*UNIT_TYPES.length)];
+  d.className = `card ${rarityKey} glow`;
+  const emoji = unitEmoji(rarityKey, name, type);
+  d.innerHTML = `
+    <div class="count">${isNew ? 'NEW!' : 'DUPE'}</div>
+    <div class="badge rar ${rarityKey}">${rarityKey}</div>
+    <div style="font-size:28px;margin:6px 0;">${emoji}</div>
+    <div class="name">${name}</div>
+    <div class="lvl">${isNew ? 'added to inventory' : 'added inventory'}</div>
+  `;
+  setTimeout(()=>{ d.classList.remove('glow'); const c = d.querySelector('.count'); if(c) c.textContent=''; }, 90000);
+  return d;
+}
+/* ===== INDEX / DISCOVERY – FIXED BOOTSTRAP ===== */
+window.discoveredUnits = JSON.parse(localStorage.getItem("discoveredUnits") || "{}");
+
+/* Shims so reward code never crashes */
+if (typeof formatNum !== "function") window.formatNum = n => Number(n).toLocaleString();
+if (typeof updateGoldUI !== "function") window.updateGoldUI = function(){ 
+  if (typeof showGold === "function") showGold();
+  else if (window.goldEl) goldEl.textContent = formatNum(window.gold ?? 0);
+};
+if (typeof updateGemsUI !== "function") window.updateGemsUI = function(){
+  const el = document.getElementById("gems");
+  if (el) el.textContent = formatNum(window.gems ?? 0);
+};
+
+/* Rewards config (GOLD + GEMS only) */
+const INDEX_REWARDS = {
+  C:   [{count:5,reward:{gems:1}}, {count:10,reward:{gems:2}}, {count:"all",reward:{gems:3,gold:3000}}],
+  N:   [{count:5,reward:{gems:2}}, {count:10,reward:{gems:3}}, {count:"all",reward:{gems:5,gold:5000}}],
+  R:   [{count:5,reward:{gems:2}}, {count:10,reward:{gems:3}}, {count:"all",reward:{gems:5,gold:9000}}],
+  SR:  [{count:3,reward:{gems:3}}, {count:6,reward:{gems:4}}, {count:"all",reward:{gems:5,gold:13500}}],
+  SSR: [{count:3,reward:{gems:3}}, {count:6,reward:{gems:4}}, {count:"all",reward:{gems:5,gold:20000}}],
+  UR:  [{count:2,reward:{gems:3}}, {count:5,reward:{gems:4}}, {count:"all",reward:{gems:5,gold:35000}}],
+  LEG: [{count:2,reward:{gems:4}}, {count:5,reward:{gems:5}}, {count:"all",reward:{gems:7,gold:150000}}],
+  MYTH:[{count:2,reward:{gems:5}}, {count:5,reward:{gems: 8}}, {count:"all",reward:{gems:10,gold:950000}}],
+  ANC: [{count:1,reward:{gems:6}}, {count:3,reward:{gems:15}}, {count:"all",reward:{gems:20,gold:24000000}}],
+  COS: [{count:1,reward:{gems:7}}, {count:3,reward:{gems:25}}, {count:"all",reward:{gems:30,gold:100000000}}],
+  SEC: [{count:1,reward:{gems:40}}, {count:2,reward:{gems:60}}, {count:"all",reward:{gems:100,gold:3000000000}}],
+  GOD: [{count:1,reward:{gems:777,gold:17777777777}}]
+};
+
+/* === WALLET FOR INDEX POPUP (mirrors HUD directly) === */
+function attachIndexWallet(parent){
+  let wallet = document.getElementById("indexWalletRow");
+  if (!wallet) {
+    wallet = document.createElement("div");
+    wallet.id = "indexWalletRow";
+    wallet.className = "index-wallet";
+    wallet.innerHTML = `
+      <div>🪙 Gold: <span id="indexGoldValue"></span></div>
+      <div>💎 Gems: <span id="indexGemsValue"></span></div>
+    `;
+    parent.prepend(wallet);
+  }
+  syncIndexWallet(); // fill immediately
+}
+
+(function wireRefreshIndex(){
+  const btn = document.getElementById("refreshIndexBtn");
+  if (!btn) return;
+
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return; // prevent spam
+
+    // run refresh
+    rebuildDiscoveredFromInventory(); 
+    renderIndex(); 
+    showIndexMessage("✅ Index refreshed from inventory!", "success");
+
+    // cooldown
+    btn.disabled = true;
+    btn.textContent = "⏳ Refreshing...";
+    btn.style.opacity = "0.6";
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = "🔄 Refresh Index";
+      btn.style.opacity = "1";
+    }, 5000); // 5 seconds cooldown
+  });
+})();
+
+function syncIndexWallet(){
+  const hudGold = document.getElementById("gold");
+  const hudGems = document.getElementById("gems");
+  const cSpan = document.getElementById("indexGoldValue");
+  const gSpan = document.getElementById("indexGemsValue");
+  if (cSpan && hudGold) cSpan.textContent = hudGold.textContent;
+  if (gSpan && hudGems) gSpan.textContent = hudGems.textContent;
+}
+
+/* Hook UI updates so popup always stays in sync */
+(function hookWalletMirrors(){
+  if (window.__indexWalletHooked) return;
+  window.__indexWalletHooked = true;
+
+  const prevGemsUI = window.updateGemsUI;
+  window.updateGemsUI = function(){
+    if (typeof prevGemsUI === "function") prevGemsUI();
+    syncIndexWallet();
+  };
+
+  const prevGoldUI = window.updateGoldUI;
+  window.updateGoldUI = function(){
+    if (typeof prevGoldUI === "function") prevGoldUI();
+    syncIndexWallet();
+  };
+})();
+
+/* === Helper: safely credit rewards === */
+function applyIndexReward(reward){
+  if (!reward) return;
+  if (reward.gems) {
+    let g = (typeof gems !== "undefined" ? gems : (window.gems ?? 0));
+    g += reward.gems;
+    if (typeof gems !== "undefined") gems = g;
+    window.gems = g;
+  }
+  if (reward.gold) {
+    let gld = (typeof gold !== "undefined" ? gold : (window.gold ?? 0));
+    gld += reward.gold;
+    if (typeof gold !== "undefined") gold = gld;
+    window.gold = gld;
+  }
+  try { updateGemsUI(); } catch {}
+  try { updateGoldUI(); } catch {}
+  try { if (typeof saveProgress === "function") saveProgress(); } catch {}
+}
+
+/* Helpers for discoveries */
+function ensureDiscoveredShape(src = window.discoveredUnits) {
+  const shaped = {};
+  Object.keys(NAMES).forEach(k => { 
+    let arr = Array.isArray(src?.[k]) ? src[k] : [];
+    shaped[k] = [...new Set(arr.filter(Boolean))]; 
+  });
+  return shaped;
+}
+function saveDiscovered(){ localStorage.setItem("discoveredUnits", JSON.stringify(window.discoveredUnits)); }
+function recordDiscovery(unitName, rarityKey){
+  if (!unitName || !rarityKey) return;
+  window.discoveredUnits = ensureDiscoveredShape(window.discoveredUnits);
+  const arr = window.discoveredUnits[rarityKey];
+  if (!arr.includes(unitName)) { arr.push(unitName); saveDiscovered(); }
+}
+function rebuildDiscoveredFromInventory(){
+  const rebuilt = ensureDiscoveredShape({});
+  for (const [, e] of (window.inventory || new Map())) {
+    if (e?.name && e?.rarityKey && rebuilt[e.rarityKey]) {
+      if (!rebuilt[e.rarityKey].includes(e.name)) rebuilt[e.rarityKey].push(e.name);
+    }
+  }
+  const prior = ensureDiscoveredShape(JSON.parse(localStorage.getItem("discoveredUnits") || "{}"));
+  Object.keys(rebuilt).forEach(k => { rebuilt[k] = [...new Set(rebuilt[k].concat(prior[k] || []))]; });
+  window.discoveredUnits = rebuilt;
+  saveDiscovered();
+}
+function isIndexOpen(){
+  const el = document.getElementById("indexPopup");
+  return el && getComputedStyle(el).display !== "none";
+}
+
+/* Monkey-patch addOrDupeUnit */
+(function hookAddOrDupe(){
+  if (typeof window.addOrDupeUnit !== 'function') return;
+  const original = window.addOrDupeUnit;
+  window.addOrDupeUnit = function(name, rarityKey, type){
+    const res = original.apply(this, arguments);
+    recordDiscovery(name, rarityKey);
+    if (isIndexOpen()) renderIndex();
+    return res;
+  };
+})();
+rebuildDiscoveredFromInventory();
+
+/* Rarity name lookup */
+function rarityNameByKey(k){ 
+  const r = RARITIES.find(x => x.key === k); 
+  return r ? r.name : k; 
+}
+
+/* === RENDER INDEX === */
+function renderIndex() {
+  const container = document.getElementById("indexContainer");
+  if (!container) return;
+  container.innerHTML = "";
+
+  // 🔹 Wallet row first
+  attachIndexWallet(container);
+
+  window.discoveredUnits = ensureDiscoveredShape(window.discoveredUnits);
+
+  Object.keys(NAMES).forEach(rarity => {
+    const wrap = document.createElement("div");
+    wrap.className = "index-rarity";
+
+    const total = NAMES[rarity].length;
+    let ownedArr = (window.discoveredUnits[rarity] || []).filter(n => NAMES[rarity].includes(n));
+    ownedArr = [...new Set(ownedArr)]; // dedupe again here just in case
+    const ownedCount = ownedArr.length;
+
+    const header = document.createElement("h4");
+    header.className = rarity;
+    header.textContent = `${rarityNameByKey(rarity)} (${ownedCount}/${total})`;
+    wrap.appendChild(header);
+
+    const grid = document.createElement("div");
+    grid.className = "index-grid";
+
+    NAMES[rarity].forEach(name => {
+      const owned = ownedArr.includes(name);
+      const card = document.createElement("div");
+      card.className = `index-unit ${rarity}` + (owned ? "" : " locked");
+      // 🔹 FIX: show actual name if discovered (even COS/SEC/GOD)
+      card.textContent = owned ? name : "???";
+      grid.appendChild(card);
+    });
+
+    wrap.appendChild(grid);
+    container.appendChild(wrap);
+  });
+
+  renderIndexRewards();
+  syncIndexWallet();
+}
+
+(function(){
+  const overlay = document.getElementById('updateOverlay');
+  const input = document.getElementById('updateCodeInput');
+  const btn = document.getElementById('updateCodeBtn');
+  const errorMsg = document.getElementById('updateError');
+
+  const ACCESS_CODE = "williamgyat"; // change code here
+  const STORAGE_KEY = "gameEarlyAccess";
+
+  // If already unlocked, hide overlay immediately
+  if (localStorage.getItem(STORAGE_KEY) === "true") {
+    overlay.style.display = 'none';
+    return;
+  }
+
+  btn.addEventListener('click', () => {
+    if ((input.value || "").trim().toLowerCase() === ACCESS_CODE) {
+      localStorage.setItem(STORAGE_KEY, "true"); // remember access
+      overlay.style.display = 'none'; // hide overlay
+    } else {
+      errorMsg.style.display = 'block'; // show error
+    }
+  });
+})();
+
+/* === RENDER REWARDS === */
+function renderIndexRewards() {
+  const box = document.getElementById("indexRewards");
+  if (!box) return;
+  box.innerHTML = "";
+
+  let claimed = JSON.parse(localStorage.getItem("claimedIndexRewards") || "{}");
+  const allButtons = [];
+
+  const msg = document.createElement("div");
+  msg.id = "indexMessage";
+  box.appendChild(msg);
+
+  Object.entries(INDEX_REWARDS).forEach(([rarity, milestones]) => {
+    const ownedCount = (window.discoveredUnits[rarity] || []).length;
+    const total = NAMES[rarity].length;
+
+    const group = document.createElement("div");
+    group.className = "reward-group";
+
+    const header = document.createElement("h4");
+    header.className = `reward-header ${rarity}`;
+    header.innerHTML = `<span class="rarity-label">${rarity}</span> Rewards`;
+    group.appendChild(header);
+
+    milestones.forEach(m => {
+      const need = m.count === "all" ? total : m.count;
+      const eligible = ownedCount >= need;
+      const key = `${rarity}_${m.count}`;
+      const isClaimed = !!claimed[key];
+
+      const btn = document.createElement("button");
+      btn.className = "reward-claim";
+
+      const parts = [];
+      if (m.reward.gems) parts.push(`💎 ${m.reward.gems}`);
+      if (m.reward.gold) parts.push(`🪙 ${formatNum(m.reward.gold)}`);
+
+      const label = m.count === "all"
+        ? "All Units discovered"
+        : `${m.count} Units discovered`;
+
+      btn.textContent = isClaimed
+        ? `✅ ${label} Claimed`
+        : `${label} → ${parts.join(" + ")}`;
+
+      btn.disabled = isClaimed || !eligible;
+
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        applyIndexReward(m.reward);
+        claimed[key] = true;
+        localStorage.setItem("claimedIndexRewards", JSON.stringify(claimed));
+        btn.textContent = `✅ ${label} Claimed`;
+        btn.disabled = true;
+        showIndexMessage(`🎉 Claimed ${rarity} reward for ${label}!`, "success");
+      });
+
+      group.appendChild(btn);
+      allButtons.push(btn);
+    });
+
+    box.appendChild(group);
+  });
+
+  const claimAll = document.getElementById("claimAllRewards");
+  if (claimAll) {
+    claimAll.disabled = false;
+    claimAll.onclick = () => {
+      let claimedAny = false;
+      allButtons.forEach(b => { if (!b.disabled) { b.click(); claimedAny = true; } });
+      if (!claimedAny) showIndexMessage("⚠️ No rewards available right now.", "warning");
+    };
+  }
+}
+
+/* === Messages in Index === */
+function showIndexMessage(text, type = "info") {
+  const msg = document.getElementById("indexMessage");
+  if (!msg) return;
+  msg.textContent = text;
+  msg.className = `index-msg ${type}`;
+  setTimeout(() => { msg.textContent = ""; msg.className = "index-msg"; }, 2500);
+}
+
+/* === Popup wiring === */
+(function wireIndexPopup(){
+  const openBtn = document.getElementById("indexBtn");
+  const popup = document.getElementById("indexPopup");
+  const closeBtn = document.getElementById("indexCloseBtn");
+  if (openBtn) openBtn.addEventListener("click", () => {
+    renderIndex();
+    popup.style.display = "flex";
+  });
+  if (closeBtn) closeBtn.addEventListener("click", () => { popup.style.display = "none"; });
+})();
+
+function formatNum(num) {
+  if (num === null || num === undefined) return '0';
+  const absNum = Math.abs(num);
+
+  if (absNum >= 1e33) return (num / 1e33).toFixed(2) + 'Dc'; // decillion
+  if (absNum >= 1e30) return (num / 1e30).toFixed(2) + 'No'; // nonillion
+  if (absNum >= 1e27) return (num / 1e27).toFixed(2) + 'Oc'; // octillion
+  if (absNum >= 1e24) return (num / 1e24).toFixed(2) + 'Sp'; // septillion
+  if (absNum >= 1e21) return (num / 1e21).toFixed(2) + 'Sx'; // sextillion
+  if (absNum >= 1e18) return (num / 1e18).toFixed(2) + 'Qi'; // quintillion
+  if (absNum >= 1e15) return (num / 1e15).toFixed(2) + 'Q';  // quadrillion
+  if (absNum >= 1e12) return (num / 1e12).toFixed(2) + 'T';  // trillion
+  if (absNum >= 1e9)  return (num / 1e9).toFixed(2) + 'B';   // billion
+  if (absNum >= 1e6)  return (num / 1e6).toFixed(2) + 'M';   // million
+  if (absNum >= 1e3)  return (num / 1e3).toFixed(2) + 'K';   // thousand
+  
+  return num.toString();
+}
+
+
+const BASE_RARITIES = JSON.parse(JSON.stringify(RARITIES));
+
+function applyLuckMultiplier(mult = 1) {
+  RARITIES.forEach((r, i) => {
+    const base = BASE_RARITIES[i];
+    if (["SR","SSR","UR","LEG","MYTH","ANC","COS","SEC","GOD"].includes(r.key)) {
+      r.chance = base.chance * mult;
+    } else {
+      r.chance = base.chance; // keep C, N, R same
+    }
+  });
+
+  // normalize to 100%
+  let total = RARITIES.reduce((s, r) => s + r.chance, 0);
+  RARITIES.forEach(r => { r.chance = (r.chance / total) * 100; });
+}
+
+/* animate pulled cards visually
+   - stores timeouts in animateTimeouts so skipAnimation can cancel them.
+   - sets lastAnimatedCards and pendingFinalize so skip has everything it needs.
+*/
+function animatePullResults(cards, cb) {
+  animateTimeouts.forEach(t => clearTimeout(t));
+  animateTimeouts = [];
+  lastAnimatedCards = cards.slice();
+  pendingFinalize = cb;
+
+  const skipBtn = document.getElementById('skipAnimBtn');
+  if (skipBtn) {
+    skipBtn.style.display = 'inline-block';
+    skipBtn.onclick = skipAnimation;
+  }
+
+  resultsEl.innerHTML = '';
+  let i = 0;
+  isAnimatingPull = true;
+
+let speedMultiplier = 1;
+
+if (cards.length <= 11) {
+  speedMultiplier = 1/0.5; 
+} else if (cards.length >= 300) {
+  speedMultiplier = 1 / 3.8; 
+} else if (cards.length >= 100) {
+  speedMultiplier = 1 / 1.8;
+}
+
+ function next() {
+    if (i >= cards.length) {
+      // end of animation
+      isAnimatingPull = false;
+      if (cb) cb();
+      animateTimeouts = [];
+      return;
+    }
+
+    // For large pulls, append more than one card per frame to reduce lag
+    let batchSize = 1;
+    if (cards.length >= 300) batchSize = 2; 
+    else if (cards.length >= 100) batchSize = 1;
+
+    for (let b = 0; b < batchSize && i < cards.length; b++) {
+      const c = cards[i++];
+      c.style.opacity = '0';
+      c.style.transform = 'scale(0.7) rotate(-8deg)';
+      resultsEl.prepend(c);
+
+      // first small delay before showing the card
+      const t1 = setTimeout(() => {
+        c.style.transition = 'all 0.36s cubic-bezier(.7,1.7,.5,1)';
+        c.style.opacity = '1';
+        c.style.transform = 'scale(1.08) rotate(0)';
+        // small settle to scale(1)
+        const t2 = setTimeout(() => { c.style.transform = 'scale(1)'; }, 160 * speedMultiplier);
+        animateTimeouts.push(t2);
+      }, 60 * speedMultiplier);
+      animateTimeouts.push(t1);
+    }
+
+    const nextDelay = (cards.length > 1 ? 100 : 300) * speedMultiplier;
+    const t3 = setTimeout(next, nextDelay);
+    animateTimeouts.push(t3);
+  }
+
+  // kick it off
+  next();
+}
+
+// Store Data
+let goldMultiplier = 1;
+let strengthMultiplier = 1; 
+let luckMultiplier = 1; // NEW global so gacha can use it
+
+let storeItems = [
+  {
+    id: "goldBoost",
+    name: "2× Gold from Battles (penalty fees apply)",
+    cost: 15,
+    costGrowth: 0.09,
+    duration: 6 * 60, // 6 min
+    activeUntil: 0,
+    img: "https://i.ibb.co.com/BKYSW9rh/2x-coins-groks.webp",
+    applyEffect: () => { goldMultiplier = 2; },
+    removeEffect: () => { goldMultiplier = 1; }
+  },
+  {
+    id: "strengthBoost",
+    name: "10× User Strength",
+    cost: 25,
+    costGrowth: 0.1,
+    duration: 10 * 60, // 10 min
+    activeUntil: 0,
+    img: "https://i.ibb.co.com/zVZ5GHhs/image-removebg-preview-1.png",
+    applyEffect: () => { strengthMultiplier = 10; },
+    removeEffect: () => { strengthMultiplier = 1; }
+  },
+  {
+    id: "luckBoost",
+    name: "2× Luck",
+    cost: 45,
+    costGrowth: 0.09,
+    duration: 6 * 60, // 6 min
+    activeUntil: 0,
+    img: "https://i.ibb.co.com/5WhTrLdz/image.png",
+    applyEffect: () => { luckMultiplier = 2; },
+    removeEffect: () => { luckMultiplier = 1; }
+  }
+];
+
+(function loadStoreState() {
+  const saved = JSON.parse(localStorage.getItem("storeItemsState") || "{}");
+  const now = Date.now();
+  storeItems.forEach(item => {
+    if (saved[item.id]) {
+
+      if (saved[item.id].cost) {
+        item.cost = saved[item.id].cost;
+      }
+
+      item.activeUntil = saved[item.id].activeUntil || 0;
+      if (item.activeUntil > now) {
+        item.applyEffect();
+      } else {
+        item.activeUntil = 0;
+      }
+    }
+  });
+})();
+
+function saveStoreState() {
+  const state = {};
+  storeItems.forEach(item => {
+    state[item.id] = {
+      activeUntil: item.activeUntil,
+      cost: item.cost
+    };
+  });
+  localStorage.setItem("storeItemsState", JSON.stringify(state));
+}
+
+function renderStoreItems() {
+  const storeEl = document.getElementById("storeItems");
+  storeEl.innerHTML = "";
+
+  storeItems.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "store-item";
+    div.innerHTML = `
+      <h4 style="display:flex;align-items:center;gap:8px">
+        <img src="${item.img}" alt="" style="width:28px;height:28px;pointer-events:none;user-select:none;">
+        ${item.name}
+      </h4>
+      <p>Cost: ${item.cost} 💎 | Duration: ${Math.floor(item.duration/60)} min</p>
+      <button>Purchase</button>
+    `;
+    div.querySelector("button").onclick = () => purchaseStoreItem(item.id);
+    storeEl.appendChild(div);
+  });
+}
+
+function purchaseStoreItem(id) {
+  const item = storeItems.find(i => i.id === id);
+  if (!item) return;
+
+  if (gems >= item.cost) {
+    gems -= item.cost;
+    updateGemsUI();
+
+    // Increase future cost
+    item.cost = Math.ceil(item.cost * (1 + item.costGrowth));
+
+    const now = Date.now();
+
+    if (item.activeUntil > now) {
+      item.activeUntil += item.duration * 1000;
+    } else {
+      item.applyEffect();
+      item.activeUntil = now + item.duration * 1000;
+    }
+
+    saveStoreState();
+    flashRates(`✅ Purchased ${item.name}!`);
+    renderStoreItems();
+  } else {
+    flashRates(`❌ Not enough gems for ${item.name}.`);
+  }
+}
+
+function updateEffectsBar() {
+  const bar = document.getElementById("activeEffectsBar");
+  const now = Date.now();
+
+  let activeList = [];
+
+  storeItems.forEach(item => {
+    if (item.activeUntil > now) {
+      let remaining = Math.ceil((item.activeUntil - now) / 1000);
+      activeList.push(`${item.name}: ${remaining}s`);
+    } else {
+      if (item.activeUntil !== 0) {
+        item.removeEffect();
+        item.activeUntil = 0;
+        saveStoreState();
+      }
+    }
+  });
+
+  bar.innerHTML = activeList.join(" | ");
+  bar.style.display = activeList.length > 0 ? "flex" : "none";
+}
+
+setInterval(updateEffectsBar, 1000);
+
+// === Store Popup Events ===
+document.getElementById("storeBtn").addEventListener("click", () => {
+  renderStoreItems();
+  document.getElementById("storePopup").style.display = "flex";
+});
+document.getElementById("storeCloseBtn").addEventListener("click", () => {
+  document.getElementById("storePopup").style.display = "none";
+});
+
+function getAdjustedRarities() {
+  let adjusted = JSON.parse(JSON.stringify(RARITIES));
+
+  if (luckMultiplier > 1) {
+    adjusted.forEach(r => {
+      if (["SSR","UR","LEG","MYTH","ANC","COS","SEC","GOD"].includes(r.key)) {
+        r.chance *= luckMultiplier; // rare+ doubled
+      }
+    });
+
+    // Normalize back to 100%
+    let total = adjusted.reduce((sum, r) => sum + r.chance, 0);
+    adjusted.forEach(r => { r.chance = (r.chance / total) * 100; });
+  }
+
+  return adjusted;
+}
+
+/* =========================
+   SELL / UPGRADE / UI
+   ========================= */
+function sellUnit(key){
+  const e = inventory.get(key);
+  if (!e) return;
+  const r = rarityByKey(e.rarityKey);
+  gold += r.sell * e.count;
+  inventory.delete(key);
+  updateInventoryUI(); saveProgress();
+}
+function sellAllDuplicates(){
+  let gain = 0;
+  for (const [k,e] of inventory){
+    if (e.count > 1){
+      const r = rarityByKey(e.rarityKey);
+      const dupes = e.count - 1;
+      e.count = 1;
+      gain += dupes * r.sell;
+    }
+  }
+  if (gain > 0){ gold += gain; updateInventoryUI(); saveProgress(); }
+}
+function sellAll(){
+  const modal = document.getElementById('sellAll-confirm-modal');
+  const yesBtn = document.getElementById('sellAll-confirm-yes');
+  const noBtn = document.getElementById('sellAll-confirm-no');
+
+  modal.classList.remove('hidden');
+
+  yesBtn.onclick = () => {
+    let gain = 0;
+    for (const [k,e] of inventory){
+      const r = rarityByKey(e.rarityKey);
+      gain += r.sell * e.count;
+    }
+    inventory.clear();
+    gold += gain;
+    updateInventoryUI();
+    saveProgress();
+    flashRates(`Sold all units for ${formatNum(gain)} gold.`);
+    modal.classList.add('hidden');
+  };
+
+  noBtn.onclick = () => {
+    modal.classList.add('hidden');
+  };
+}
+
+function goldUpgrade(key) {
+  const e = inventory.get(key);
+  if (!e) return;
+
+  const cost = upgradeCostGold(e.rarityKey, e.level, e.growthRate);
+  if (gold >= cost) {
+    gold -= cost;
+    e.level++;
+    e.power = powerAt(e.rarityKey, e.level);
+
+    updateInventoryUI(); 
+    saveProgress();
+  } else {
+    flashRates(`Not enough gold (need ${formatNum(cost)}).`);
+  }
+}
+
+function renderRow(key, e) {
+  const r = rarityByKey(e.rarityKey);
+  const tr = document.createElement('tr');
+  const rarityRank = RARITIES.findIndex(x => x.key === e.rarityKey);
+  tr.dataset.sort = (rarityRank * 100000) + e.power;
+
+  // Always pass baseUpgradeCost for accuracy
+  const nextCost = upgradeCostGold(e.rarityKey, e.level, e.growthRate);
+
+  tr.innerHTML = `
+    <td><span class="badge ${e.rarityKey}">${e.rarityKey}</span> ${e.name}${e.special ? " <span style='color:#ffd700'>★</span>" : ""}</td>
+    <td class="small muted">${r.name}</td>
+    <td class="right">${e.level}</td>
+    <td class="right">${e.count}</td>
+    <td class="right">${formatNum(e.power)}</td>
+    <td class="right">${e.type}</td>
+    <td class="right">
+      <button class="upgrade-btn" data-key="${key}" data-cost="${nextCost}">
+        ${formatNum(nextCost)}
+      </button>
+    </td>
+    <td class="right">
+      <button class="sell-btn" data-key="${key}">
+        Sell (${formatNum(r.sell)} ea)
+      </button>
+    </td>
+  `;
+  return tr;
+}
+
+function updateInventoryUI(){
+  ensureSpecialUnits();
+  let total = 0;
+  for (const e of inventory.values()) total += e.count;
+  unitCountEl.textContent = formatNum(total);
+  showGold();
+  totalPullsEl.textContent = formatNum(totalPulls);
+  pityCountEl.textContent = formatNum(pullsSinceCosmic);
+
+  invBody.innerHTML = '';
+  const rows = [];
+  for (const [k,e] of inventory) rows.push(renderRow(k,e));
+  rows.sort((a,b) => Number(b.dataset.sort) - Number(a.dataset.sort));
+  rows.forEach(r => invBody.appendChild(r));
+
+  invBody.querySelectorAll('.sell-btn').forEach(btn => {
+    const key = btn.dataset.key;
+    btn.onclick = () => sellUnit(key);
+  });
+  invBody.querySelectorAll('.upgrade-btn').forEach(btn => {
+    const key = btn.dataset.key;
+    const cost = Number(btn.dataset.cost);
+    btn.disabled = gold < cost;
+    btn.onclick = () => goldUpgrade(key);
+  });
+
+  setPullButtonsEnabled(true);
+}
+
+/* =========================
+   ALL BATTLES
+   ========================= */
+
+function playBlockFX(side /* 'player' | 'enemy' */) {
+  const hostId = side === 'player' ? 'p-card' : 'e-card';
+  const host = document.getElementById(hostId);
+  if (!host) return;
+
+  // Add shake
+  host.classList.add('block-shake');
+  setTimeout(() => host.classList.remove('block-shake'), 500);
+
+  // Add shield overlay (auto-removed after 1s)
+  const shield = document.createElement('div');
+  shield.className = 'shield-pop';
+  shield.innerHTML = `
+    <svg width="60" height="60" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
+         style="display:block">
+      <path d="M32 6C32 6 18 12 10 12V30C10 43 20 52 32 58C44 52 54 43 54 30V12C46 12 32 6 32 6Z"
+            fill="rgba(120,220,255,0.25)" stroke="rgba(120,220,255,0.95)" stroke-width="3"/>
+      <path d="M22 28L30 36L44 22" stroke="rgba(120,220,255,0.95)" stroke-width="4" stroke-linecap="round"/>
+    </svg>`;
+  host.appendChild(shield);
+  setTimeout(() => shield.remove(), 1000);
+}
+
+function typeAdvantage(attackerType, defenderType){
+  if (attackerType === defenderType) return 1.0;
+  if (attackerType === 'Melee' && defenderType === 'Ranged') return 1.12;
+  if (attackerType === 'Ranged' && defenderType === 'Magic') return 1.12;
+  if (attackerType === 'Magic' && defenderType === 'Melee') return 1.12;
+  if (defenderType === 'Melee' && attackerType === 'Ranged') return 0.88;
+  if (defenderType === 'Ranged' && attackerType === 'Magic') return 0.88;
+  if (defenderType === 'Magic' && attackerType === 'Melee') return 0.88;
+  return 1.0;
+}
+
+function generateEnemyForDifficulty(difficulty, playerUnit) {
+  const settings = BATTLE_DIFFICULTIES[difficulty];
+  const choicePool = settings.enemyTiers.slice();
+  let baseRarity = rarityByKey(choicePool[Math.floor(Math.random() * choicePool.length)]) || pickRarity();
+
+  // Rare spawn chances
+  const rareChances = {
+    beginner:[{ tier:"N",chance:0.40 },{ tier:"GOD",chance:0.002 }],
+    amateur:[{ tier:"R",chance:0.35 }],
+    adequate:[{ tier:"SSR",chance:0.10 },{ tier:"UR",chance:0.02 }],
+    intermediate:[{ tier:"UR",chance:0.25 },{ tier:"LEG",chance:0.03 }],
+    advanced:[{ tier:"LEG",chance:0.10 },{ tier:"MYTH",chance:0.015 }],
+    expert:[{ tier:"MYTH",chance:0.06 },{ tier:"ANC",chance:0.01 }],
+    master:[{ tier:"ANC",chance:0.04 },{ tier:"COS",chance:0.004 }],
+    pro:[{ tier:"COS",chance:0.05 },{ tier:"SEC",chance:0.002 }],
+    champion:[{ tier:"COS",chance:0.22 }],
+    godly:[{ tier:"SEC",chance:0.09 }],
+    ascended:[{ tier:"GOD",chance:0.05 }],
+    primgod:[]
+  };
+  const upgrades = rareChances[difficulty] || [];
+  for (const u of upgrades) {
+    if (Math.random() < u.chance) {
+      baseRarity = rarityByKey(u.tier) || baseRarity;
+      break;
+    }
+  }
+  const finalRarity = baseRarity;
+
+  // Enemy level
+  const [minL, maxL] = settings.levelRange || [1, Math.max(1, Math.floor((settings.levelMult || 1) * 10))];
+  let enemyLevel = randInt(minL, maxL);
+
+  // Bias stronger rarities up slightly
+  const rarityBias = { SR:1, SSR:1, UR:2, LEG:2, MYTH:3, ANC:3, COS:4, SEC:4, GOD:5 }[finalRarity.key] || 0;
+  if (rarityBias) enemyLevel = Math.min(maxL, enemyLevel + randInt(0, rarityBias));
+  enemyLevel = clamp(enemyLevel, minL, maxL);
+
+  // Enemy power
+  let enemyPowerBase = powerAtEnemy(finalRarity.key, Math.max(1, enemyLevel));
+  enemyPowerBase = Math.pow(enemyPowerBase, 0.8);
+  const enemyPower = Math.floor(enemyPowerBase * (0.95 + Math.random() * 0.35));
+
+  // Type + name
+  const type = UNIT_TYPES[Math.floor(Math.random() * UNIT_TYPES.length)];
+  const maybeSpecial = SPECIAL_UNITS.find(s => s.rarityKey === finalRarity.key && Math.random() < 0.06);
+  const name = maybeSpecial ? maybeSpecial.name : randomName(finalRarity.key);
+
+  return { name, rarityKey: finalRarity.key, level: enemyLevel, power: enemyPower, special: !!maybeSpecial, type };
+}
+
+function refreshUpgradeButtons() {
+  invBody.querySelectorAll('.upgrade-btn').forEach(btn => {
+    const cost = Number(btn.dataset.cost);
+    btn.disabled = gold < cost;
+  });
+}
+
+/* =========================
+   ARENA INFO HANDLERS
+   ========================= */
+document.getElementById("openArenaMenu").addEventListener("click", () => {
+  document.getElementById("arenaInfoModal").style.display = "flex";
+  const modal = document.querySelector("#arenaInfoModal > div");
+  attachArenaWallet(modal);   // attach wallet to modal
+  syncArenaWallet();          // fill values
+});
+document.getElementById("closeArenaMenu").onclick = () => {
+  document.getElementById("arenaInfoModal").style.display = "none";
+};
+
+const diffSelect = document.getElementById("battleDifficulty");
+const infoBox = document.getElementById("arenaDifficultyInfo");
+
+// ✅ Copy full rare chance table
+const ARENA_RARE_CHANCES = {
+  beginner:[{ tier:"N",chance:0.40 },{ tier:"GOD",chance:0.002 }],
+  amateur:[{ tier:"R",chance:0.35 }],
+  adequate:[{ tier:"SSR",chance:0.10 },{ tier:"UR",chance:0.02 }],
+  intermediate:[{ tier:"UR",chance:0.25 },{ tier:"LEG",chance:0.03 }],
+  advanced:[{ tier:"LEG",chance:0.10 },{ tier:"MYTH",chance:0.015 }],
+  expert:[{ tier:"MYTH",chance:0.06 },{ tier:"ANC",chance:0.01 }],
+  master:[{ tier:"ANC",chance:0.04 },{ tier:"COS",chance:0.004 }],
+  pro:[{ tier:"COS",chance:0.05 },{ tier:"SEC",chance:0.002 }],
+  champion:[{ tier:"COS",chance:0.22 }],
+  godly:[{ tier:"SEC",chance:0.09 }],
+  ascended:[{ tier:"GOD",chance:0.05 }],
+  primgod:[]
+};
+
+// ✅ Handmade power ranges
+const ARENA_POWER_RANGES = {
+  beginner: [30, 80],
+  amateur: [150, 400],
+  adequate: [650, 1400],
+  intermediate: [3500, 10000],
+  advanced: [30000, 40000],
+  expert: [110000, 240000],
+  master: [2000000, 9000000],
+  pro: [70000000, 100000000],
+  champion: [1500000000, 5500000000],
+  godly: [35000000000, 60000000000],
+  ascended: [800000000000, 3000000000000],
+  primgod: [50000000000000, 350000000000000]
+};
+
+function formatPercent(num) { 
+  return parseFloat(num.toFixed(2)) + "%"; 
+}
+
+function updateArenaInfo() {
+  const diff = diffSelect.value;
+  const settings = BATTLE_DIFFICULTIES[diff];
+  if (!settings) return;
+
+  const min = settings.minGold;
+  const max = settings.maxGold;
+  const [minPower, maxPower] = ARENA_POWER_RANGES[diff] || [0, 0];
+
+  // ✅ Enemy tiers now display actual multipliers
+  const tiers = settings.enemyTiers.map(
+    t => `<span style="color:#7cff4e">${t}</span> (x${getTierGoldMultiplier(t)})`
+  ).join(", ");
+
+  // Rare spawn list
+  const rc = ARENA_RARE_CHANCES[diff] || [];
+  let rareList = "";
+  if (rc.length) {
+    rareList = `<br><b style="color:#ffda79">⚡ Potential Rare Spawns:</b><br>` +
+               rc.map(r => `${r.tier} — ${formatPercent(r.chance * 100)}`).join("<br>");
+  }
+
+  const mode = document.querySelector('input[name="battleMode"]:checked')?.value || "battle";
+  if (mode === "practice") {
+    infoBox.innerHTML = `
+      <b style="font-size:22px;">${diff.toUpperCase()} — <span style="color:#4efcff">PRACTICE MODE</span></b><br>
+      <span style="color:#ffd56b">Entry requirement:</span> FREE<br>
+      <span style="color:#7cff4e">Reward Range:</span> N/A<br>
+      <span style="color:#88f3ff">Enemy Tiers:</span> ${tiers} Gold Multiplier <br>
+      <span style="color:#f38aff">Enemy Power:</span> ${formatNum(minPower)} – ${formatNum(maxPower)}<br>
+      ${rareList}
+    `;
+  } else {
+    infoBox.innerHTML = `
+      <b style="font-size:22px;">${diff.toUpperCase()}</b><br>
+      <span style="color:#ffd56b">Entry requirement:</span> ${formatNum(min/2)} gold<br>
+      <span style="color:#7cff4e">Reward Range:</span> ${formatNum(min)} – ${formatNum(max)} gold<br>
+      <span style="color:#88f3ff">Enemy Tiers:</span> ${tiers} Gold multiplier<br>
+      <span style="color:#f38aff">Enemy Power:</span> ${formatNum(minPower)} – ${formatNum(maxPower)}<br>
+      ${rareList}
+    `;
+  }
+}
+
+diffSelect.onchange = updateArenaInfo;
+document.querySelectorAll('input[name="battleMode"]').forEach(r => r.onchange = updateArenaInfo);
+updateArenaInfo();
+
+/* =========================
+   ENTER ARENA
+   ========================= */
+document.getElementById("enterArena").onclick = () => {
+  const diff = diffSelect.value;
+  const mode = document.querySelector('input[name="battleMode"]:checked')?.value || "battle";
+  document.getElementById("arenaInfoModal").style.display = "none";
+
+  if (mode === "battle") {
+    const cost = Math.floor(BATTLE_DIFFICULTIES[diff].minGold / 2);
+    if (window.gold < cost) { alert("Not enough gold!"); return; }
+    window.gold -= cost;
+    if (typeof showGold === "function") showGold();
+  }
+  showBattleUI(diff, mode);
+};
+
+/* =========================
+   SHOW BATTLE UI
+   ========================= */
+
+function attachArenaWallet(parent){
+  let wallet = document.getElementById("arenaWalletRow");
+  if (!wallet) {
+    wallet = document.createElement("div");
+    wallet.id = "arenaWalletRow";
+    wallet.className = "arena-wallet";
+    wallet.innerHTML = `
+      <div class="arena-wallet-item gold">
+        <span class="arena-wallet-icon">🪙</span>
+        <span class="arena-wallet-label">Gold:</span>
+        <span id="arenaGoldValue" class="arena-wallet-value">0</span>
+      </div>
+      <div class="arena-wallet-item gems">
+        <span class="arena-wallet-icon">💎</span>
+        <span class="arena-wallet-label">Gems:</span>
+        <span id="arenaGemsValue" class="arena-wallet-value">0</span>
+      </div>
+    `;
+    parent.prepend(wallet);
+  }
+  syncArenaWallet(); // fill immediately
+}
+
+/* Arena Wallet Styles */
+(function addArenaWalletCSS(){
+  if (document.getElementById("arenaWalletStyle")) return;
+  const style = document.createElement("style");
+  style.id = "arenaWalletStyle";
+  style.textContent = `
+    .arena-wallet {
+      display: flex;
+      justify-content: flex-start;
+      gap: 30px;
+      font-family: 'Trebuchet MS', sans-serif;
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(30,30,40,0.9), rgba(50,50,70,0.9));
+      box-shadow: 0 0 18px rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .arena-wallet-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .arena-wallet-item.gold .arena-wallet-value {
+      color: #ffd56b;
+      text-shadow: 0 0 6px rgba(255,213,107,0.7);
+    }
+    .arena-wallet-item.gems .arena-wallet-value {
+      color: #77ddff;
+      text-shadow: 0 0 6px rgba(119,221,255,0.7);
+    }
+    .arena-wallet-label {
+      opacity: 0.8;
+    }
+    .arena-wallet-icon {
+      font-size: 22px;
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
+function syncArenaWallet(){
+  const hudGold = document.getElementById("gold");
+  const hudGems = document.getElementById("gems");
+  const cSpan = document.getElementById("arenaGoldValue");
+  const gSpan = document.getElementById("arenaGemsValue");
+  if (cSpan && hudGold) cSpan.textContent = hudGold.textContent;
+  if (gSpan && hudGems) gSpan.textContent = hudGems.textContent;
+}
+
+/* Hook UI updates so Arena wallet mirrors too */
+(function hookArenaWalletMirrors(){
+  if (window.__arenaWalletHooked) return;
+  window.__arenaWalletHooked = true;
+
+  const prevGemsUI = window.updateGemsUI;
+  window.updateGemsUI = function(){
+    if (typeof prevGemsUI === "function") prevGemsUI();
+    syncIndexWallet();
+    syncArenaWallet();
+  };
+
+  const prevGoldUI = window.updateGoldUI;
+  window.updateGoldUI = function(){
+    if (typeof prevGoldUI === "function") prevGoldUI();
+    syncIndexWallet();
+    syncArenaWallet();
+  };
+})();
+
+
+function showBattleUI(difficulty, mode) {
+  ensureSpecialUnits();
+
+  const modalId = 'battle-modal';
+  let modal = document.getElementById(modalId);
+  if (modal) modal.remove();
+
+  modal = document.createElement('div');
+  modal.id = modalId;
+  modal.style = "position:fixed;inset:0;background:rgba(18,20,32,0.93);z-index:10000;display:flex;align-items:center;justify-content:center;";
+
+  modal.innerHTML = `
+    <div style="background:#232838;border-radius:18px;padding:18px;min-width:520px;max-width:95vw;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-size:20px;font-weight:800">Battle Arena — ${capitalize(difficulty)} ${mode==='practice' ? '(Practice)' : ''}</div>
+        <div><button id="battleTopClose" onclick="closeBattleUI()">Close</button></div>
+      </div>
+      <div id="battle-pick"></div>
+      <div id="battle-area" style="margin-top:12px"></div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  renderBattlePick(difficulty, mode);
+}
+function closeBattleUI(){ const m=document.getElementById('battle-modal'); if(m) m.remove(); }
+
+
+/* =========================
+   RENDER BATTLE PICK
+   ========================= */
+function renderBattlePick(difficulty, mode) {
+  const pick = document.getElementById('battle-pick');
+  pick.innerHTML = '';
+
+  if (mode === 'battle') {
+    const minGoldReq = Math.floor(BATTLE_DIFFICULTIES[difficulty].minGold / 2);
+    if (gold < minGoldReq) {
+      pick.innerHTML = `<div style="color:#ff7a7a;font-weight:bold;text-align:center">
+          ❌ You need at least ${formatNum(minGoldReq)} gold to enter ${capitalize(difficulty)}!
+        </div>`;
+      return;
+    }
+  }
+
+  const sel = document.createElement('select');
+  sel.id = 'battle-unit-select';
+  const sortedUnits = Array.from(inventory.entries()).sort((a,b)=>b[1].power-a[1].power);
+  sortedUnits.forEach(([k,e])=>{
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = `${e.name}${e.special?' ★':''} [${e.rarityKey}] Lv${e.level} (Pwr ${formatNum(e.power)}) ${e.type ? ' • '+e.type : ''}`;
+    sel.appendChild(opt);
+  });
+  if (sortedUnits.length>0) sel.value = sortedUnits[0][0];
+
+  const btn = document.createElement('button');
+  btn.textContent = 'Battle!';
+  btn.className = 'primary';
+  btn.onclick = ()=>{ if(!sel.value){ showPopup('Select a unit first.'); return; } startBattle(sel.value,difficulty,mode); };
+
+  const info = document.createElement('div');
+  info.className = 'muted-small';
+  info.style.marginTop = '8px';
+  info.textContent = (mode==='practice')
+    ? '⚔ Practice Mode: No gold rewards or penalties. Try out any difficulty!'
+    : `Note: Requires at least ${formatNum(Math.floor(BATTLE_DIFFICULTIES[difficulty].minGold/2))} gold. Rewards scale with difficulty.`;
+
+  pick.appendChild(sel); pick.appendChild(btn); pick.appendChild(info);
+}
+
+/* =========================
+   START BATTLE
+   ========================= */
+function startBattle(unitKey, difficulty, mode = 'battle') {
+  const playerEntry = inventory.get(unitKey);
+  if (!playerEntry) { showPopup('Invalid unit selected.'); return; }
+
+  // hide pick button & close
+  const battleBtn = document.querySelector('#battle-pick button.primary');
+  if (battleBtn) battleBtn.style.display = 'none';
+  const topCloseInit = document.getElementById('battleTopClose');
+  if (topCloseInit) topCloseInit.style.display = 'none';
+
+  let playerPower = playerEntry.power;
+  if (typeof strengthMultiplier !== 'undefined' && strengthMultiplier > 1) {
+    playerPower *= strengthMultiplier;
+  }
+
+  const enemy = generateEnemyForDifficulty(difficulty, playerEntry);
+
+  const player = { ...playerEntry, power: playerPower, hp: Math.floor(playerPower * 2.2), maxhp: Math.floor(playerPower * 2.2) };
+  const foe = { ...enemy, hp: Math.floor(enemy.power * 2.2), maxhp: Math.floor(enemy.power * 2.2) };
+
+const arena = document.getElementById('battle-area');
+arena.innerHTML = `
+  <div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between">
+    <!-- Player -->
+    <div id="p-card" class="enemy-box" style="position:relative;width:48%;min-width:240px;">
+      <div style="font-size:18px;font-weight:800;text-align:center;color:lime">${player.name} (You)</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+        <div>Rarity: <span class="badge ${player.rarityKey}">${player.rarityKey}</span></div>
+        <div>Lv: ${player.level}</div>
+        <div>Pwr: ${formatNum(player.power)}</div>
+        <div>Type: ${player.type}</div>
+      </div>
+      <div style="margin-top:8px;text-align:center">
+        <div class="hp-bar-wrap" style="background:#333;height:14px;border-radius:8px;overflow:hidden;">
+          <div id="p-bar" class="hp-bar-fill" style="background:lime;height:100%;width:100%;transition:width 0.25s;"></div>
+        </div>
+        <div class="hp-bar-text"><span id="p-hp">${formatNum(player.hp)}</span> / ${formatNum(player.maxhp)}</div>
+      </div>
+    </div>
+
+    <!-- Enemy -->
+    <div id="e-card" class="enemy-box" style="position:relative;width:48%;min-width:240px;">
+      <div style="font-size:18px;font-weight:800;text-align:center;color:#ff4c4c">${foe.name} (Enemy)</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+        <div>Rarity: <span class="badge ${foe.rarityKey}">${foe.rarityKey}</span></div>
+        <div>Lv: ${foe.level}</div>
+        <div>Pwr: ${formatNum(foe.power)}</div>
+        <div>Type: ${foe.type}</div>
+      </div>
+      <div style="margin-top:8px;text-align:center">
+        <div class="hp-bar-wrap" style="background:#333;height:14px;border-radius:8px;overflow:hidden;">
+          <div id="e-bar" class="hp-bar-fill" style="background:#ff4c4c;height:100%;width:100%;transition:width 0.25s;"></div>
+        </div>
+        <div class="hp-bar-text"><span id="e-hp">${formatNum(foe.hp)}</span> / ${formatNum(foe.maxhp)}</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="battle-log" style="text-align:center;margin-top:12px;min-height:48px;max-height:220px;overflow:auto;padding:6px 4px;border-radius:8px;background:rgba(255,255,255,0.01)"></div>
+  <div id="battle-controls" style="text-align:center;margin-top:10px;display:flex;justify-content:center;gap:12px">
+    <button id="battle-attack" class="primary" style="font-size:18px;padding:10px 18px">Attack</button>
+    <button id="battle-block" class="secondary" style="font-size:18px;padding:10px 18px">🛡️ Block</button>
+    <button id="battle-skip" class="secondary" style="font-size:18px;padding:10px 18px">Skip</button>
+    <button id="battle-close" class="danger" style="font-size:18px;padding:10px 18px">Flee</button>
+  </div>
+`;
+
+  const logEl = document.getElementById('battle-log');
+  const attackBtn = document.getElementById('battle-attack');
+  const blockBtn  = document.getElementById('battle-block');
+  const skipBtn   = document.getElementById('battle-skip');
+  const closeBtn  = document.getElementById('battle-close');
+  const controls  = document.getElementById('battle-controls');
+
+  // reward ranges
+  const baseMin = BATTLE_DIFFICULTIES[difficulty].minGold;
+  const baseMax = BATTLE_DIFFICULTIES[difficulty].maxGold;
+  const rewardEstimate = randInt(baseMin, baseMax);
+  const skipPenalty = Math.floor(rewardEstimate * 0.35);
+  const fleePenalty = Math.floor(rewardEstimate * 0.25);
+
+  // === Helper: Update Bars ===
+  function updateHPBars() {
+    const pBar = document.getElementById('p-bar');
+    const eBar = document.getElementById('e-bar');
+    if (pBar) pBar.style.width = Math.max(0, (player.hp / player.maxhp) * 100) + '%';
+    if (eBar) eBar.style.width = Math.max(0, (foe.hp / foe.maxhp) * 100) + '%';
+    const pHp = document.getElementById('p-hp');
+    const eHp = document.getElementById('e-hp');
+    if (pHp) pHp.textContent = formatNum(Math.max(0, player.hp));
+    if (eHp) eHp.textContent = formatNum(Math.max(0, foe.hp));
+  }
+  updateHPBars();
+
+  // === Utilities for ending ===
+  let battleEnded = false;
+  function disableAll() {
+    attackBtn.disabled = true;
+    blockBtn.disabled  = true;
+    skipBtn.disabled   = true;
+    closeBtn.disabled  = true;
+  }
+  function restoreTopAndPick() {
+    const topClose = document.getElementById('battleTopClose');
+    if (topClose) topClose.style.display = 'inline-block';
+    if (battleBtn) battleBtn.style.display = 'inline-block';
+  }
+  function checkEnd() {
+    if (battleEnded) return true;
+
+    if (foe.hp <= 0) {
+      battleEnded = true;
+      handleVictory(difficulty, mode, foe, logEl, attackBtn, skipBtn, closeBtn);
+      closeBtn.style.display = "none";
+      restoreTopAndPick();
+      return true;
+    }
+    if (player.hp <= 0) {
+      battleEnded = true;
+      appendBattleLog(logEl, `<br><b style="color:#ff5a7a">Defeat!</b>`);
+      disableAll();
+      closeBtn.style.display = "none";
+
+      const defeatPenalty = Math.floor(rewardEstimate * 0.07);
+      if (mode === 'practice') {
+        startRecoveryTimer(3);
+      } else {
+        showPopupD(`You were defeated! -${formatNum(defeatPenalty)} gold. Recover before fighting again.`, () => {
+          gold = Math.max(0, gold - defeatPenalty);
+          showGold();
+          appendBattleLog(logEl, `<b style="color:#ff5a7a">Defeat penalty</b> - Lost ${formatNum(defeatPenalty)} gold`);
+          startRecoveryTimer(3);
+        });
+      }
+      restoreTopAndPick();
+      return true;
+    }
+    return false;
+  }
+
+  // === Damage Calc (applies damage itself; callers DO NOT subtract again) ===
+let turnCounter = 0;
+
+function startNewTurn(logEl) {
+  turnCounter++;
+  const turnDiv = document.createElement("div");
+  turnDiv.className = "battle-turn";
+  turnDiv.innerHTML = `<div class="turn-header">⚔️ Turn ${turnCounter}</div>`;
+  logEl.appendChild(turnDiv);
+  logEl.scrollTop = logEl.scrollHeight;
+  return turnDiv;
+}
+
+function appendBattleLog(logEl, html, isPlayer = false, isEnemy = false) {
+  // Always grab the last turn block
+  let lastTurn = logEl.querySelector(".battle-turn:last-child");
+  if (!lastTurn) lastTurn = startNewTurn(logEl);
+
+  const entry = document.createElement("div");
+  entry.className = "battle-entry " + (isPlayer ? "player-log" : isEnemy ? "enemy-log" : "");
+  entry.innerHTML = html;
+  lastTurn.appendChild(entry);
+
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function calcHit(attacker, defender, attackerName, defenderName, defenderBlocking) {
+  // === Start new turn for each attack ===
+  startNewTurn(logEl);
+
+  attacker.hp = Math.max(0, Number(attacker.hp) || 0);
+  defender.hp = Math.max(0, Number(defender.hp) || 0);
+
+  // Base damage (≈ 33–50% of power) + type advantage
+  const scale = 2.5 + Math.random(); 
+  let dmg = Math.floor((attacker.power / scale) * typeAdvantage(attacker.type, defender.type));
+
+  // Crit
+  if (Math.random() < 0.10) {
+    dmg = Math.floor(dmg * 3.5);
+    appendBattleLog(logEl, `${attackerName} ✨ CRIT for <b>${formatNum(dmg)}</b> damage!`);
+  } else {
+    appendBattleLog(logEl, `${attackerName} hit and dealt <b>${formatNum(dmg)} damage</b>`);
+  }
+
+  // If defender is blocking, apply block logic (and ONLY now show FX)
+  if (defenderBlocking) {
+    // pop the shield on the correct card
+    playBlockFX(defenderName === "You" ? "player" : "enemy");
+
+    const ratio = defender.power / Math.max(1, attacker.power);
+
+    // Overpowered: attacker ≫ defender → block barely helps (90–100% goes through)
+if (attacker.power >= defender.power * 12) {
+  const reductionPercent = 2 + Math.random() * 3;
+  const reduced = Math.floor(dmg * (reductionPercent / 100));
+  let finalDmg = Math.max(0, dmg - reduced);
+  finalDmg = Math.max(finalDmg, Math.floor(dmg * 0.9)); // force 90–100% through
+
+  defender.hp = Math.max(0, defender.hp - finalDmg);
+
+  if (defenderName === "You") {
+    appendBattleLog(
+      logEl,
+      `🛡️ You tried blocking but the enemy was too strong — instead your hands got smushed into jelly and defeated.`
+    );
+  } else {
+    appendBattleLog(
+      logEl,
+      `🛡️ ${defenderName} tried to block, but ${attackerName} were way too powerful! The block shattered and they took <b>${formatNum(finalDmg)} damage as they got rekted.</b>.`
+    );
+  }
+
+  return { dealt: finalDmg, reflected: 0 };
+}
+
+    // Punish weak attackers: defender ≫ attacker → heavy reflect (≥85%)
+    if (defender.power >= attacker.power * 14) {
+      const reflect = Math.floor(dmg *0.9);
+      attacker.hp = Math.max(0, attacker.hp - reflect);
+      appendBattleLog(logEl, `🛡️ Your blocking was so strong, you had no damage. Instead it reflected <b>${formatNum(reflect)}</b> Damage to the enemy.`);
+      return { dealt: 0, reflected: reflect };
+    }
+
+const maxReduction = (defenderName === "Enemy") ? 30 : 95;
+let reductionPercent = 35 + (ratio * 12) + (Math.random() * 20 - 10);
+reductionPercent = Math.max(15, Math.min(maxReduction, reductionPercent));
+
+let reflectPercent = 25 + (ratio * 10) + (Math.random() * 20 - 10);
+reflectPercent = Math.max(10, Math.min(60, reflectPercent)); // reflect cap 60%
+
+const reduced = Math.floor(dmg * (reductionPercent / 100));
+const finalDmg = Math.max(0, dmg - reduced);
+const reflect  = Math.floor(reduced * (reflectPercent / 100));
+
+defender.hp = Math.max(0, defender.hp - finalDmg);
+attacker.hp = Math.max(0, attacker.hp - reflect);
+
+if (defenderName === "You") {
+  appendBattleLog(
+    logEl,
+    `🛡️ You blocked! — Reduced <b>${reductionPercent.toFixed(0)}%</b> total damage, `
+    + `Took <b>${formatNum(finalDmg)} damage</b>, Reflected <b>${formatNum(reflect)} damage</b>.`
+  );
+} else {
+  appendBattleLog(
+    logEl,
+    `🛡️ ${defenderName} blocked! — Reduced <b>${reductionPercent.toFixed(0)}%</b> of your attack, `
+    + `Took <b>${formatNum(finalDmg)} damage</b>, Reflected <b>${formatNum(reflect)} damage</b> back to you.`
+  );
+}
+
+    return { dealt: finalDmg, reflected: reflect };
+  }
+
+  // Normal hit
+  defender.hp = Math.max(0, defender.hp - dmg);
+  return { dealt: dmg, reflected: 0 };
+}
+
+
+function playBlockAnimation(defenderName) {
+  const barId = defenderName === "You" ? "p-bar" : "e-bar";
+  const bar = document.getElementById(barId);
+  if (!bar) return;
+  
+  bar.classList.add("block-anim");
+  setTimeout(() => bar.classList.remove("block-anim"), 500);
+}
+
+// === Recovery Timer ===
+function startRecoveryTimer(seconds) {
+  let remaining = seconds;
+  let btn = document.createElement("button");
+  btn.className = "primary";
+  btn.style.fontSize = "18px";
+  btn.style.padding = "10px 18px";
+  btn.disabled = true;
+  btn.textContent = `Recovering... (${remaining}s)`;
+  controls.appendChild(btn);
+
+  const pickBtn = document.querySelector("#battle-pick button.primary");
+  if (pickBtn) pickBtn.remove();
+
+  const interval = setInterval(() => {
+    remaining--;
+    if (remaining > 0) {
+      btn.textContent = `Recovering... (${remaining}s)`;
+    } else {
+      clearInterval(interval);
+      btn.disabled = false;
+      btn.textContent = "Battle!";
+      btn.onclick = () => startBattle(unitKey, difficulty, mode);
+    }
+  }, 1000);
+}
+
+  let canAct = true;
+  let playerBlocking = false;
+  let enemyBlocking = false;
+
+  /* ATTACK */
+attackBtn.onclick = () => {
+  if (!canAct || battleEnded) return;
+  canAct = false; playerBlocking = false;
+
+  // Enemy block chance rises as HP drops, capped at 60%
+  const hpFrac = Math.max(0, Math.min(1, foe.hp / Math.max(1, foe.maxhp)));
+  const baseChance = 0.08;   // 8% at full HP
+  const lowBoost  = 0.52;    // +52% at 0 HP → max 60%
+  const blockChance = Math.min(0.60, baseChance + (1 - hpFrac) * lowBoost);
+  const foeBlocksNow = Math.random() < blockChance;
+
+  if (foeBlocksNow) {
+    appendBattleLog(logEl, `🛡️ Enemy lifted their hands up and blocked...`);
+    // DO NOT call playBlockFX here; calcHit will call it only on a real block
+  }
+
+  calcHit(player, foe, "You", "Enemy", foeBlocksNow);
+  updateHPBars();
+  if (checkEnd()) return;
+
+  setTimeout(() => {
+    // Enemy's turn: no auto-block for player (unless player pressed Block)
+    calcHit(foe, player, "Enemy", "You", false);
+    updateHPBars();
+    if (checkEnd()) return;
+    canAct = true; playerBlocking = false;
+  }, 800);
+};
+
+  /* SKIP */
+  skipBtn.onclick = () => {
+    if (battleEnded) return;
+    if (mode === 'practice') {
+      appendBattleLog(logEl, `<b style="color:orange">Skipped enemy (Practice, no penalty)</b>`);
+      skipBtn.disabled = true;
+      setTimeout(() => startBattle(unitKey, difficulty, mode), 1100);
+    } else {
+      showPopup(`Skip enemy? -${formatNum(skipPenalty)} gold`, () => {
+        gold = Math.max(0, gold - skipPenalty); showGold();
+        appendBattleLog(logEl, `<b style="color:orange">Skipped enemy</b> - Lost ${formatNum(skipPenalty)} gold`);
+        skipBtn.disabled = true;
+        setTimeout(() => startBattle(unitKey, difficulty, mode), 1100);
+      });
+    }
+  };  
+
+  /* BLOCK */
+  blockBtn.onclick = () => {
+    if (!canAct || battleEnded) return;
+    appendBattleLog(logEl, `🛡️ You lift your hands up and brace for the impact of the enemy...`);
+    playerBlocking = true; canAct = false;
+
+    setTimeout(() => {
+      calcHit(foe, player, "Enemy", "You", true);
+      updateHPBars();
+      if (checkEnd()) return;
+      canAct = true; playerBlocking = false;
+    }, 600);
+  };
+
+  /* FLEE */
+  closeBtn.onclick = () => {
+    if (battleEnded) return;
+    if (mode === 'practice') {
+      closeBattleUI();
+      if (battleBtn) battleBtn.style.display = 'inline-block';
+      const topClose = document.getElementById('battleTopClose');
+      if (topClose) topClose.style.display = 'inline-block';
+      return;
+    }
+    showPopup(`Flee battle? -${formatNum(fleePenalty)} gold`, () => {
+      gold = Math.max(0, gold - fleePenalty); showGold(); closeBattleUI();
+      if (battleBtn) battleBtn.style.display = 'inline-block';
+      const topClose = document.getElementById('battleTopClose');
+      if (topClose) topClose.style.display = 'inline-block';
+    });
+  };
+}
+
+/* =========================
+   HANDLE VICTORY
+   ========================= */
+function handleVictory(difficulty, mode, foe, logEl, attackBtn, skipBtn, closeBtn) {
+  const baseMin = BATTLE_DIFFICULTIES[difficulty].minGold;
+  const baseMax = BATTLE_DIFFICULTIES[difficulty].maxGold;
+
+  if (mode === 'practice') {
+    appendBattleLog(
+      logEl,
+      `<br><b style="color:#88f3ff;text-shadow:0 0 6px #88f3ff">Victory! (Practice – no rewards)</b>`
+    );
+  } else {
+    const baseReward = randInt(baseMin, baseMax);
+    const tierMult = getTierGoldMultiplier(foe.rarityKey);
+    const reward = Math.floor(baseReward * tierMult);
+
+    gold += reward;
+    showGold();
+
+    appendBattleLog(
+      logEl,
+      `<br><b style="color:#7cff4e;text-shadow:0 0 6px #7cff4e">Victory!</b> 
+       +${formatNum(reward)} gold 
+       <span style="color:#ccc">(Multiplier: ×${tierMult} Gold)</span>`
+    );
+
+    if (typeof confettiEffect === "function") confettiEffect(difficulty);
+
+    // ✅ Save progress right after rewards are granted
+    saveSnapshotForCurrentUser();
+  }
+
+  // 🔒 Disable all battle buttons
+  attackBtn.disabled = true;
+  skipBtn.disabled = true;
+  closeBtn.disabled = true;
+  const blockBtn = document.getElementById("battle-block");
+  if (blockBtn) blockBtn.disabled = true;
+
+  // ❌ Remove old pick-screen battle button
+  const oldBattleBtn = document.querySelector("#battle-pick button.primary");
+  if (oldBattleBtn) oldBattleBtn.remove();
+
+  // ✅ Add new Battle! button inside battle controls
+  const controls = document.getElementById("battle-controls");
+  let newBtn = document.createElement("button");
+  newBtn.className = "primary";
+  newBtn.style.fontSize = "18px";
+  newBtn.style.padding = "10px 18px";
+  newBtn.textContent = "Battle!";
+
+  const unitSelect = document.getElementById("battle-unit-select");
+  const unitKey = unitSelect ? unitSelect.value : null;
+
+  newBtn.onclick = () => {
+    if (unitKey && inventory.has(unitKey)) {
+      startBattle(unitKey, difficulty, mode);
+    } else {
+      renderBattlePick(difficulty, mode);
+    }
+  };
+
+  controls.appendChild(newBtn);
+
+  const topClose = document.getElementById("battleTopClose");
+  if (topClose) topClose.style.display = "inline-block";
+}
+
+/* =========================
+   POPUP (OK / Cancel)
+   ========================= */
+function showPopup(message, onConfirm) {
+  const popup = document.createElement('div');
+  popup.className = 'custom-popup';
+  popup.innerHTML = `
+    <div class="popup-content">
+      <p class="popup-text">${message}</p>
+      <div class="popup-actions">
+        <button class="popup-cancel">Close</button>
+        ${onConfirm ? '<button class="popup-confirm">OK</button>' : ''}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(popup);
+
+  popup.querySelector('.popup-cancel').onclick = () => popup.remove();
+  if (onConfirm) {
+    popup.querySelector('.popup-confirm').onclick = () => { onConfirm(); popup.remove(); };
+  }
+}
+
+function showPopupD(message, onConfirm) {
+  const popup = document.createElement('div');
+  popup.className = 'custom-popup';
+  popup.innerHTML = `
+    <div class="popup-content">
+      <p class="popup-text">${message}</p>
+      <div class="popup-actions">
+        ${onConfirm ? '<button class="popup-confirm">OK</button>' : ''}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(popup);
+
+  if (onConfirm) {
+    popup.querySelector('.popup-confirm').onclick = () => { onConfirm(); popup.remove(); };
+  }
+}
+
+let turnCounter = 0; // keeps track of turns
+
+function startNewTurn(logEl) {
+  turnCounter++;
+  const turnDiv = document.createElement("div");
+  turnDiv.className = "battle-turn";
+  turnDiv.innerHTML = `<div class="turn-header">⚔️ Turn ${turnCounter}</div>`;
+  logEl.appendChild(turnDiv);
+  logEl.scrollTop = logEl.scrollHeight;
+  return turnDiv;
+}
+
+function appendBattleLog(logEl, html, isPlayer = false, isEnemy = false) {
+  // get last turn block or start new if none
+  let lastTurn = logEl.querySelector(".battle-turn:last-child");
+  if (!lastTurn) lastTurn = startNewTurn(logEl);
+
+  const entry = document.createElement("div");
+  entry.className = "battle-entry " + (isPlayer ? "player-log" : isEnemy ? "enemy-log" : "");
+  entry.innerHTML = html;
+  lastTurn.appendChild(entry);
+
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* =========================
+   POPUP STYLES (can move to CSS)
+   ========================= */
+(() => {
+  if (document.getElementById('shield-style')) return;
+  const style = document.createElement('style');
+  style.id = 'shield-style';
+  style.textContent = `
+    .shield-pop {
+      position: absolute;
+      left: 50%;
+      top: -8px;
+      transform: translateX(-50%) scale(0.8);
+      opacity: 0;
+      pointer-events: none;
+      animation: shieldPop 1s ease forwards;
+      filter: drop-shadow(0 0 8px rgba(120,220,255,0.75));
+      z-index: 3;
+    }
+    @keyframes shieldPop {
+      0%   { opacity: 0; transform: translateX(-50%) scale(0.6); }
+      15%  { opacity: 1; transform: translateX(-50%) scale(1.08); }
+      60%  { opacity: 1; transform: translateX(-50%) scale(1.0); }
+      100% { opacity: 0; transform: translateX(-50%) scale(0.92); }
+    }
+    .block-shake {
+      animation: blockShake 0.45s ease;
+    }
+    @keyframes blockShake {
+      0% { transform: translateX(0) }
+      25% { transform: translateX(-2px) }
+      50% { transform: translateX(2px) }
+      75% { transform: translateX(-1px) }
+      100% { transform: translateX(0) }
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
+(() => {
+  if (document.getElementById('battle-popup-style')) return;
+  const style = document.createElement('style');
+  style.id = 'battle-popup-style';
+  style.textContent = `
+    .custom-popup {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      display:flex;align-items:center;justify-content:center;
+      z-index:99999;
+    }
+    .popup-content {
+      background:#222; color:white;
+      padding:20px; border-radius:12px;
+      min-width:280px; text-align:center;
+      box-shadow:0 0 16px rgba(0,0,0,0.7);
+      font-family: 'Trebuchet MS', sans-serif;
+    }
+    .popup-text {
+      font-size:16px; font-weight:600; margin-bottom:14px;
+      color:#ffd98a; text-shadow:0 0 8px rgba(255,217,138,0.7);
+    }
+    .popup-actions { display:flex; justify-content:center; gap:12px; }
+    .popup-content button {
+      padding:6px 14px; font-size:15px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;
+    }
+    .popup-cancel { background:#444; color:#ddd; }
+    .popup-cancel:hover { background:#666; }
+    .popup-confirm { background:#4caf50; color:#fff; }
+    .popup-confirm:hover { background:#45a049; }
+  `;
+  document.head.appendChild(style);
+})();
+
+/* helper to append lines to the battle log and auto-scroll */
+function appendBattleLog(logEl, html){
+  logEl.innerHTML = (logEl.innerHTML ? (logEl.innerHTML + '<br>' + html) : html);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+
+/* =========================
+   SKIP ANIMATION: public function
+   - Cancels any running animation timeouts and instantly shows final results.
+*/
+function skipAnimation(){
+  if (!isAnimatingPull){
+    flashRates('THERE IS NO PULLING ANIMATION PLAYING CURRENTLY.');
+    return;
+  }
+
+  // Cancel scheduled timeouts
+  animateTimeouts.forEach(t => clearTimeout(t));
+  animateTimeouts = [];
+
+  // Immediately render all last animated cards (if present) and call finalize
+  if (lastAnimatedCards){
+    resultsEl.innerHTML = '';
+    for (const c of lastAnimatedCards) resultsEl.prepend(c);
+  }
+
+  // finalize (if pending)
+  if (typeof pendingFinalize === 'function') {
+    try { pendingFinalize(); } catch(e){ console.error('Finalize failed on skip:', e); }
+  }
+
+  // reset state
+  isAnimatingPull = false;
+  pendingFinalize = null;
+  lastAnimatedCards = null;
+}
+
+/* =========================
+   CONFETTI EFFECT
+   ========================= */
+function confettiEffect(difficultyKey = "beginner") {
+  // scaling factors by difficulty (roughly increasing)
+  const confettiScaling = {
+    beginner:      { count: 3, size: 8, duration: 400 },
+    amateur:       { count: 6, size: 9, duration: 440 },
+    adequate:      { count: 10, size: 10, duration: 470 },
+    intermediate:  { count: 17, size: 11, duration: 400 },
+    advanced:      { count: 28, size: 12, duration: 430 },
+    expert:        { count: 47, size: 13, duration: 460 },
+    master:        { count: 65, size: 14, duration: 480 },
+    pro:           { count: 80, size: 14, duration: 400 },
+    champion:      { count: 100, size: 14, duration: 420 },
+    godly:         { count: 120, size: 14, duration: 440 },
+    ascended:      { count: 155, size: 16, duration: 460 },
+    primgod:       { count: 200, size: 18, duration: 500 },
+  };
+
+  const scale = confettiScaling[difficultyKey] || confettiScaling.beginner;
+
+  const c = document.createElement('canvas');
+  c.width = innerWidth;
+  c.height = innerHeight;
+  c.style.position = 'fixed';
+  c.style.left = '0';
+  c.style.top = '0';
+  c.style.pointerEvents = 'none';
+  c.style.zIndex = 99999;
+  document.body.appendChild(c);
+
+  const ctx = c.getContext('2d');
+  const particles = [];
+  const gravity = 0.12;     // downward force
+  const drag = 0.987;       // air resistance
+  const maxFrames = scale.duration;  
+
+  const shapes = ["square", "circle", "triangle"];
+
+  for (let i = 0; i < scale.count; i++) {
+    particles.push({
+      x: Math.random() * c.width,
+      y: Math.random() * -c.height,
+      size: (Math.random() * 0.5 + 0.75) * scale.size,
+      vx: (Math.random() - 0.5) * 6,
+      vy: 2 + Math.random() * 4,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.2,
+      color: `hsl(${Math.random() * 360}, 90%, 60%)`,
+      alpha: 1,
+      shape: shapes[Math.floor(Math.random() * shapes.length)]
+    });
+  }
+
+  let frame = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    for (const p of particles) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+
+      switch (p.shape) {
+        case "circle":
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case "triangle":
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size / 2);
+          ctx.lineTo(p.size / 2, p.size / 2);
+          ctx.lineTo(-p.size / 2, p.size / 2);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        default:
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      }
+
+      ctx.restore();
+
+      // physics
+      p.vy += gravity;
+      p.vx *= drag;
+      p.vy *= drag;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+
+      // fade out near end
+      if (frame > maxFrames * 0.7) {
+        p.alpha -= 0.02;
+      }
+    }
+
+    frame++;
+    if (frame < maxFrames) {
+      requestAnimationFrame(draw);
+    } else {
+      document.body.removeChild(c);
+    }
+  }
+
+  draw();
+}
+
+/* =========================
+   UI BINDINGS & EXTRA CONTROLS
+   ========================= */
+document.getElementById('sellDupes').onclick = ()=> sellAllDuplicates();
+document.getElementById('sellAll').onclick = ()=> sellAll();
+openBattleBtn.onclick = ()=> showBattleUI();
+
+/* extras (skip anim, save/load/wipe, code redeem) — injected safely once */
+(function injectExtras(){
+  const panelRow = document.getElementById('top-buttons');
+
+  if (!document.getElementById('save-btn')){
+    const b = document.createElement('button');
+    b.id = 'save-btn';
+    b.textContent = 'Save';
+    b.onclick = saveProgress;
+    panelRow.appendChild(b);
+  }
+
+  if (!document.getElementById('load-btn')){
+    const b = document.createElement('button');
+    b.id = 'load-btn';
+    b.textContent = 'Load';
+    b.onclick = ()=>{ loadProgress(); updateInventoryUI(); showGold(); };
+    panelRow.appendChild(b);
+  }
+
+  if (!document.getElementById('wipe-btn')){
+    const b = document.createElement('button');
+    b.id = 'wipe-btn';
+    b.className = 'danger';
+    b.textContent = 'Wipe';
+    b.onclick = ()=> { if(confirm('Wipe all progress?')) wipeAll(); };
+    panelRow.appendChild(b);
+  }
+
+  // 🔹 FIX: use wrapper id so it’s not lost
+  if (!document.getElementById('code-wrapper')){
+    const div = document.createElement('div');
+    div.id = "code-wrapper";
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.gap = '6px';
+    div.innerHTML = `
+      <input id="code-redeem" placeholder="Enter code" style="width:120px">
+      <button id="code-btn" class="primary">Redeem</button>
+    `;
+    panelRow.appendChild(div);
+
+    document.getElementById('code-btn').onclick = () => {
+      const code = (document.getElementById('code-redeem').value || '').trim().toLowerCase();
+
+      if (code === 'casnob'){
+        if (getCasnobOwned()){
+          flashRates('Casnob code already redeemed (one-time).');
+        } else {
+          gold += 55000;
+          showGold();
+          setCasnobOwned();
+          saveProgress();
+          updateInventoryUI();
+          flashRates('Casnob redeemed — +55,000 gold (one-time).');
+        }
+      }
+
+      else if (code === 'grox'){  // 🔹 NEW CODE
+        if (localStorage.getItem("groxRedeemed")){
+          flashRates('Grox code already redeemed (one-time).');
+        } else {
+          window.groksyBalls = (window.groksyBalls || 0) + 60;
+          localStorage.setItem("groxRedeemed", "true");
+          saveProgress?.();
+          flashRates('Grox redeemed — +60 🏐 Groksy Balls!');
+        }
+      }
+
+      else {
+        flashRates('Invalid code.');
+      }
+
+      document.getElementById('code-redeem').value = '';
+    };
+  }
+})();
+
+/* =========================
+   AUTO-UPGRADE LOOP
+   - consumes duplicates and occasionally spends gold on cost-effective upgrades
+   ========================= */
+setInterval(() => {
+  if (!autoToggle.checked) return;
+  // 1) consume duplicates for every unit
+  for (const e of inventory.values()) tryAutoUpgradeWithDupes(e);
+
+  // 2) pick best gold upgrade we can afford (cost / power gain ratio)
+  let best = { key: null, score: Infinity, cost: 0 };
+  for (const [k, e] of inventory) {
+    const cost = upgradeCostGold(e.rarityKey, e.level, e.growthRate);
+    const gain = Math.max(1, powerAt(e.rarityKey, e.level + 1) - e.power);
+    const score = cost / gain;
+    if (cost <= gold && score < best.score) {
+      best = { key: k, score, cost };
+    }
+  }
+
+  if (best.key) {
+    const e = inventory.get(best.key);
+    const actualCost = upgradeCostGold(e.rarityKey, e.level, e.growthRate);
+
+    gold -= actualCost;
+    e.level++;
+    e.power = powerAt(e.rarityKey, e.level);
+  }
+}, 100); 
+
+
+/* =========================
+   SMALL UTILITIES
+   ========================= */
+function capitalize(s){ if (!s) return s; return s.charAt(0).toUpperCase() + s.slice(1); }
+
+let tutorialActive = false; // Only active for new accounts
+let tutorialStep = 0;
+let tutorialGuard = false; // Prevents double-advance on rapid clicks
+
+const tutorialSteps = [
+  { id: "draw10",       message: "✨ Welcome! Click <b>Pull 1</b> or <b>Pull 10</b> to summon your first units with my groks gacha!", target: "#pull1, #pull10" },
+  { id: "arena",        message: "⚔️ Sigma, Now open the <b>Battle Arena</b> (Beginner) mode *cough* obviously.", target: "#openBattle" },
+  { id: "battle-pick",  message: "🧙 You may choose a unit you want to use, although the best one is already chosen for you.", target: "#battle-unit-select" },
+  { id: "battle-start", message: "🚀 Now press <b>Battle!</b> to enter the arena LES GO!", target: "#battle-pick button.primary" },
+  { id: "battle-attack",message: "🔥 Use <b>Attack</b> until you defeat the enemy!!", target: "#battle-attack" },
+  { id: "battle-info",  message: "ℹ️ <b>Skip</b> costs gold. <b>Flee</b> also loses gold. TIP: <b>Attack until you win!</b><br><br>Press <b>Next</b>", target: null, needsNext: true },
+  { id: "victory",      message: "🎉 Nice job on da win. Now, <b>close</b> the battle screen.", target: "#battle-close" },
+  { id: "index",        message: "📖 Open the <b>Index</b> to view your collection and claim rewards.", target: "#indexBtn" },
+  { id: "store",        message: "🏪 Open the <b>Store</b> to buy items with gems.", target: "#storeBtn" },
+  { id: "upgrade",      message: "⬆️ Upgrade your units to make them stronger.<br><br>Press <b>Next</b> to finish.", target: null, needsNext: true },
+  { id: "finish",       message: "✅ TUTORIAL COMPLETE! Good luck on Groks's Gacha :D", target: null }
+];
+
+function indexOfStep(id){ return tutorialSteps.findIndex(s => s.id === id); }
+
+/* -------------------- CSS -------------------- */
+(function addTutorialCSS(){
+  const css = `
+    .tutorial-highlight {
+      position: relative;
+      z-index: 1000000 !important;
+      animation: tutorialPulse 1s infinite alternate;
+      box-shadow: 0 0 25px 10px rgba(255,255,0,0.8);
+      border-radius: 8px;
+    }
+    @keyframes tutorialPulse {
+      0% { box-shadow: 0 0 10px 4px rgba(255,255,0,0.6); }
+      100% { box-shadow: 0 0 25px 12px rgba(255,255,0,1); }
+    }
+
+    .tutorial-arrow {
+      position: absolute;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 40px;
+      color: yellow;
+      animation: arrowBounce 1s infinite;
+      z-index: 1000001;
+      pointer-events: none;
+    }
+    @keyframes arrowBounce {
+      0%,100% { transform: translate(-50%, -10px); }
+      50% { transform: translate(-50%, 10px); }
+    }
+
+    /* === BIGGER TOP BANNER === */
+    #tutorial-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(90deg,#444,#222);
+      color: #fff;
+      text-align: center;
+      padding: 20px;               /* more padding = taller */
+      font-size: 22px;             /* bigger text */
+      font-weight: bold;
+      z-index: 999999;
+      border-bottom: 4px solid yellow;
+    }
+    #tutorial-banner button {
+      margin-left: 16px;
+      padding: 8px 18px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 2px solid #fff;
+      background: #222;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #tutorial-banner button:hover {
+      background: #555;
+    }
+  `;
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.appendChild(style);
+})();
+
+/* -------------------- Helpers -------------------- */
+function addNextButton(onClick){
+  const banner = document.getElementById("tutorial-banner");
+  if (!banner) return;
+  const btn = document.createElement("button");
+  btn.textContent = "Next ➡️";
+  btn.id = "tutorial-next";
+  btn.onclick = onClick;
+  banner.appendChild(btn);
+}
+function addSkipButton(){
+  const banner = document.getElementById("tutorial-banner");
+  if (!banner) return;
+  const btn = document.createElement("button");
+  btn.textContent = "Skip Tutorial";
+  btn.id = "tutorial-skip";
+  btn.onclick = () => {
+    if (!confirm("ARE U SURE U WANNA SKIP THIS TUTORIAL?")) return;
+    const user=(typeof getLoggedInUser==="function"?getLoggedInUser():"guest");
+    if(user){
+      localStorage.setItem(`tutorialComplete.${user}`,"1");
+      localStorage.removeItem(`tutorialStep.${user}`);
+    }
+    tutorialActive = false;
+    tutorialStep = 0;
+    document.getElementById("tutorial-banner")?.remove();
+    document.querySelectorAll(".tutorial-highlight").forEach(el=>{
+      el.classList.remove("tutorial-highlight");
+      el.style.pointerEvents = "";
+      el.querySelector(".tutorial-arrow")?.remove();
+    });
+    document.body.style.pointerEvents = "auto";
+  };
+  banner.appendChild(btn);
+}
+function setGlobalLock(locked){ document.body.style.pointerEvents = locked ? "none" : "auto"; }
+function enablePointerChain(el){ let cur = el, s=0; while(cur && cur!==document && s<30){ cur.style.pointerEvents="auto"; cur=cur.parentElement; s++; } }
+function autoScrollTo(sel){ const el = document.querySelector(sel); if(el) setTimeout(()=>el.scrollIntoView({behavior:"smooth", block:"center"}),200); }
+function autoScrollUpgrade(){ autoScrollTo("#upgradeBtn"); }
+
+/* -------------------- Core display -------------------- */
+function showTutorialStep(step){
+  // cleanup
+  document.getElementById("tutorial-banner")?.remove();
+  document.querySelectorAll(".tutorial-highlight").forEach(el=>{
+    el.classList.remove("tutorial-highlight");
+    el.style.pointerEvents = "";
+    el.querySelector(".tutorial-arrow")?.remove();
+  });
+
+  if (!step) return;
+
+  const banner = document.createElement("div");
+  banner.id = "tutorial-banner";
+  banner.innerHTML = step.message;
+  document.body.appendChild(banner);
+
+  if (step.id !== "finish") addSkipButton();
+  setGlobalLock(true);
+
+  ["#hourlyRewardsBtn","#hrClaimBtn","#hrCloseBtn"].forEach(sel=>{
+    const el=document.querySelector(sel); if(el) enablePointerChain(el);
+  });
+
+  if (step.target){
+    document.querySelectorAll(step.target).forEach(target=>{
+      target.classList.add("tutorial-highlight");
+      enablePointerChain(target);
+      const arrow=document.createElement("div");
+      arrow.className="tutorial-arrow"; arrow.textContent="⬇️";
+      target.appendChild(arrow);
+      autoScrollTo(step.target);
+    });
+
+    if(step.id==="victory"){
+      enablePointerChain(document.getElementById("battle-close"));
+      enablePointerChain(document.getElementById("battleTopClose"));
+    }
+  } else setGlobalLock(false);
+
+  if (step.needsNext){
+    addNextButton(()=>{ tutorialStep++; runTutorialStep(); });
+  }
+
+  // 🔥 Special case: battle-pick auto-advance after 3 sec
+  if(step.id==="battle-pick"){
+    setTimeout(()=>{
+      if(tutorialActive && tutorialSteps[tutorialStep]?.id==="battle-pick"){
+        tutorialStep = indexOfStep("battle-start");
+        runTutorialStep();
+      }
+    },3000);
+  }
+}
+
+/* -------------------- Persistence -------------------- */
+function startTutorialIfNewAccount(username) {
+  const key = `tutorialStep.${username}`;
+  const completedKey = `tutorialComplete.${username}`;
+  if (localStorage.getItem(completedKey) === "1") { tutorialActive=false; return; }
+  const savedStep = localStorage.getItem(key);
+  if (savedStep === null) { tutorialActive = true; tutorialStep = 0; runTutorialStep(); }
+  else {
+    const s = parseInt(savedStep,10);
+    if (!isNaN(s) && s>=0 && s<tutorialSteps.length){ tutorialActive=true; tutorialStep=s; runTutorialStep(); }
+  }
+}
+function runTutorialStep(){
+  if (!tutorialActive) return;
+  const step = tutorialSteps[tutorialStep];
+  showTutorialStep(step);
+  const user=(typeof getLoggedInUser==="function"?getLoggedInUser():"guest");
+  if(user) localStorage.setItem(`tutorialStep.${user}`, tutorialStep);
+}
+
+/* -------------------- Hooks -------------------- */
+(function patchTutorialHooks(){
+  if (typeof window.pull==="function"){
+    const orig=window.pull;
+    window.pull=function(times,skipAnim){
+      const res=orig.apply(this,arguments);
+      if(tutorialActive && tutorialSteps[tutorialStep]?.id==="draw10" && (times===1 || times===10)){
+        if(tutorialGuard) return res;
+        tutorialGuard=true; tutorialStep++; runTutorialStep();
+        setTimeout(()=>tutorialGuard=false,50);
+      }
+      return res;
+    };
+  }
+  if (typeof window.showBattleUI==="function"){
+    const orig=window.showBattleUI;
+    window.showBattleUI=function(){
+      const res=orig.apply(this,arguments);
+      if(tutorialActive && tutorialSteps[tutorialStep]?.id==="arena"){
+        if(tutorialGuard) return res;
+        tutorialGuard=true; tutorialStep++; runTutorialStep();
+        setTimeout(()=>tutorialGuard=false,50);
+      }
+      return res;
+    };
+  }
+  if (typeof window.startBattle==="function"){
+    const orig=window.startBattle;
+    window.startBattle=function(unitKey,difficulty,mode){
+      const res=orig.apply(this,arguments);
+      if(tutorialActive && tutorialSteps[tutorialStep]?.id==="battle-start"){
+        if(tutorialGuard) return res;
+        tutorialGuard=true; tutorialStep++; runTutorialStep();
+        setTimeout(()=>tutorialGuard=false,50);
+      }
+      return res;
+    };
+  }
+  if (typeof window.handleVictory==="function"){
+    const orig=window.handleVictory;
+    window.handleVictory=function(difficulty,mode,foe,logEl,attackBtn,skipBtn,closeBtn){
+      const result=orig.apply(this,arguments);
+      const bClose=document.getElementById("battle-close");
+      const tClose=document.getElementById("battleTopClose");
+      if(bClose){ bClose.style.display="inline-block"; enablePointerChain(bClose); }
+      if(tClose){ tClose.style.display="inline-block"; enablePointerChain(tClose); }
+      if(tutorialActive && tutorialSteps[tutorialStep]?.id==="battle-attack"){
+        tutorialStep=indexOfStep("battle-info"); runTutorialStep();
+      }
+      return result;
+    };
+  }
+  document.addEventListener("click", e=>{
+    if(!tutorialActive) return;
+    const step=tutorialSteps[tutorialStep]; if(!step) return;
+
+    if(step.id==="battle-attack" && e.target.id==="battle-attack"){ return; }
+    if((step.id==="battle-info"||step.id==="victory") &&
+       (e.target.id==="battle-close"||e.target.id==="battleTopClose")){
+      if(tutorialGuard) return;
+      tutorialGuard=true;
+      const nextIdx=indexOfStep("index");
+      if(nextIdx>=0){ tutorialStep=nextIdx; setTimeout(()=>{ runTutorialStep(); tutorialGuard=false; },50); }
+      return;
+    }
+    if(step.id==="index" && e.target.id==="indexBtn"){
+      if(tutorialGuard) return;
+      tutorialGuard=true; tutorialStep=indexOfStep("store");
+      setTimeout(()=>{ runTutorialStep(); tutorialGuard=false; },50);
+      return;
+    }
+    if(step.id==="store" && e.target.id==="storeBtn"){
+      if(tutorialGuard) return;
+      tutorialGuard=true; tutorialStep=indexOfStep("upgrade");
+      setTimeout(()=>{ runTutorialStep(); tutorialGuard=false; },50);
+      return;
+    }
+    if(step.id==="upgrade" && e.target.id==="upgradeBtn"){ autoScrollUpgrade(); return; }
+    if(step.id==="finish"){
+      tutorialActive=false; document.getElementById("tutorial-banner")?.remove();
+      document.body.style.pointerEvents="auto";
+      const user=(typeof getLoggedInUser==="function"?getLoggedInUser():"guest");
+      if(user){ localStorage.setItem(`tutorialComplete.${user}`,"1"); localStorage.removeItem(`tutorialStep.${user}`); }
+    }
+  });
+})();
+
+/* -------------------- Hourly reward override -------------------- */
+(function patchHourly(){
+  const orig = window.showHourlyRewardPopup;
+  if (typeof orig === "function"){
+    window.showHourlyRewardPopup = function(){
+      const res = orig.apply(this, arguments);
+      const popup = document.getElementById("hourly-popup");
+      if (popup){
+        popup.style.zIndex = 10000000; // above tutorial
+        popup.querySelectorAll("button").forEach(btn=>{
+          btn.style.pointerEvents = "auto";
+        });
+      }
+      return res;
+    };
+  }
+})();
+
+/* =========================
+   INITIALIZE / BOOT
+   ========================= */
+function formatChance(value) {
+  if (value >= 1) return value.toFixed(2);     
+  if (value >= 0.1) return value.toFixed(3);  
+  return value.toFixed(5);                    
+}
+
+function updateRatesUI() {
+  const adjusted = getAdjustedRarities();
+  ratesEl.textContent = adjusted
+    .map(r => `${r.name} (${r.key}): ${formatChance(r.chance)}%`)
+    .join('  •  ');
+}
+
+function init() {
+  // hide chances panel by default
+  ratesEl.style.display = "none";
+
+  // add flash message element if missing
+  if (!document.getElementById("flashEl")) {
+    const flash = document.createElement("div");
+    flash.id = "flashEl";
+    flash.style.marginTop = "6px";
+    flash.style.fontSize = "14px";
+    flash.style.color = "#ffd98a";
+    document.getElementById("top-buttons").appendChild(flash);
+  }
+
+  // add toggle button if not already
+  if (!document.getElementById("toggleRatesBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "toggleRatesBtn";
+    btn.className = "primary";
+    btn.textContent = "🎲 Show Chances";
+    btn.onclick = () => {
+      if (ratesEl.style.display === "none") {
+        ratesEl.style.display = "block";
+        btn.textContent = "🎲 Hide Chances";
+      } else {
+        ratesEl.style.display = "none";
+        btn.textContent = "🎲 Show Chances";
+      }
+    };
+    document.getElementById("top-buttons").appendChild(btn);
+  }
+
+  // update chances regularly (even if hidden)
+  updateRatesUI();
+  setInterval(updateRatesUI, 1000);
+
+  loadProgress();
+  updateInventoryUI();
+  showGold();
+  totalPullsEl.textContent = formatNum(totalPulls);
+  pityCountEl.textContent = formatNum(pullsSinceCosmic);
+  setPullButtonsEnabled(true);
+
+  console.info('Ultimate+ GROKS Gacha initialized. Save key:', SAVE_KEY, 'Casnob key:', CASNOB_KEY);
+}
+init();
+
+/* =========================
+   FLASH RATES (separate system messages)
+   ========================= */
+function flashRates(msg) {
+  const flashEl = document.getElementById("flashEl");
+  if (!flashEl) return;
+
+  flashEl.textContent = msg;
+  flashEl.style.opacity = "1";
+
+  setTimeout(() => {
+    flashEl.style.opacity = "0";
+    flashEl.textContent = "";
+  }, 2500);
+}
+
+</script>
+</body>
+</html>
